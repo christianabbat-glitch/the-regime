@@ -737,12 +737,31 @@ function aiReopen(p,d,dfr){const dc=CARDS[dfr.cid];const tmp={ag:dc.ag,named:[],
  let vOld;if(ids&&!ids.length)vOld=-0.05;else{const s0=ids?(ids.includes(dfr.subj)?dfr.subj:bestSubj(p,tmp,ids)):null;vOld=agVal(p,tmp,s0,0)}
  const b=aiLead(p,d);if(!b||vOld>=b.v)return{reopen:true};return{reopen:false,cid:b.cid,subj:b.subj}}
 function aiReveal(p,opts){const t=P(p).pers;const o=opts.map(id=>{const w=where(id);return{id,v:(t.bold-1)*(4-(w.t==='seat'?w.r:4))*0.1}});return soft(o,0.08).id} // the bold claim a chair, the careful show a nobody
+// Where a computer player wants its next card: wherever it has the most at stake, with diminishing returns, so hands
+// come out lopsided (5-4-3-2-1) and shift as men move. A colour it has no stake in can drop to nothing.
+const LEAN={zealot:'N',avenger:'J',schemer:'P'};
+function deckNeed(p){
+ const t=P(p).pers,need={};D.forEach(d=>need[d]=0);
+ for(const id in S.men){const m=S.men[id],w=where(id);
+  if(w.t==='seat'){
+   if(m.owner===p)need[w.d]+=(m.rev?1:0.6)*(t.kind==='survivor'?1.5:1); // defend my men where they sit
+   else{const h=-wt(p,id);if(h>0)need[w.d]+=0.35*h*(t.kind==='opportunist'?1.5:1)} // go after the men I want hurt
+  }else if(m.owner===p){
+   if(w.t==='lub')need.J+=0.8; // my man faces trial
+   else if(w.t==='gulag'){need.R+=0.25;need.J+=0.25;need.P+=0.2;need.I+=0.2} // the ways out of the Gulag, and the cards that make it worse
+   else if(w.t==='canal')need.J+=0.3;
+  }
+ }
+ for(const d of D){const tc=topClaimOf(d);if(tc&&tc.p===p)need[d]+=1.2} // I chair it: choice of agendas
+ if(LEAN[t.kind])need[LEAN[t.kind]]+=0.6;
+ need.N+=t.blue+0.5*leadGap(p,p); // whoever is ahead wants the blue clock run down
+ return need}
 function aiDeck(p){
  const cnt={};D.forEach(d=>cnt[d]=0);P(p).hand.forEach(c=>cnt[CARDS[c].d]++);
  const ok=D.filter(d=>canDraw(d));if(!ok.length)return null;
- const t=P(p).pers,gap=leadGap(p,p);
- const sc=d=>cnt[d]+(d==='N'?-t.blue-0.5*gap:0)-(topClaimOf(d)&&topClaimOf(d).p===p?0.4:0)+(RNG()-0.5)*0.9; // whoever is ahead wants the blue clock run down
- const v={};for(const d of ok)v[d]=sc(d);ok.sort((a,b)=>v[a]-v[b]);return ok[0];
+ const need=deckNeed(p);
+ const o=ok.map(d=>({d,v:Math.max(0.05,1+need[d])/Math.pow(1+cnt[d],1.15)}));
+ return soft(o,0.12).d;
 }
 function aiFirst(p){const o=S.players.filter(q=>q.i!==p).map(q=>({i:q.i,v:-grudge(p,q.i)*0.3}));return soft(o,0.1).i} // a friend draws first
 
