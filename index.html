@@ -587,6 +587,11 @@ function bureauObserve(ch,id,ev){AIC=null;const m=man(id);
  if(!m.rev&&!m.nobody){const s=S.ai.s[id]||(S.ai.s[id]=Array(S.np).fill(0));s[ch]=+Math.min(3,s[ch]+0.8).toFixed(4)}
  if(m.owner!=null&&m.owner!==ch)S.ai.g[m.owner][ch]=+(S.ai.g[m.owner][ch]-0.5).toFixed(4);
  if(ev){const o=man(ev).owner;if(o!=null&&o!==ch)S.ai.g[o][ch]=+(S.ai.g[o][ch]+0.6).toFixed(4)}}
+function aiReadHands(){AIC=null;
+ for(const q of S.players){const c={};D.forEach(d=>c[d]=0);q.hand.forEach(x=>c[CARDS[x].d]++);const mean=q.hand.length/D.length;
+  for(const d of D){const ex=c[d]-mean;if(ex<1.5)continue;const k=+(0.12*(ex-0.5)*(d==='N'?0.5:1)).toFixed(4); // blue is also the clock, so it says less
+   for(const id of S.seats[d]){const m=man(id);if(m.rev||m.nobody)continue;const sv=S.ai.s[id]||(S.ai.s[id]=Array(S.np).fill(0));sv[q.i]=+Math.min(3,sv[q.i]+k).toFixed(4)}}}
+}
 function aiRound(){for(const G of S.ai.g)for(let q=0;q<G.length;q++)G[q]=+(G[q]*0.75).toFixed(4);for(const id in S.ai.s)S.ai.s[id]=S.ai.s[id].map(x=>+(x*0.95).toFixed(4));AIC=null}
 // The voices still to come, as p sees them: everyone after him who holds a card of this colour, then Stalin.
 function voiceDist(p,M){
@@ -759,7 +764,10 @@ function deckNeed(p){
 function aiDeck(p){
  const cnt={};D.forEach(d=>cnt[d]=0);P(p).hand.forEach(c=>cnt[CARDS[c].d]++);
  const ok=D.filter(d=>canDraw(d));if(!ok.length)return null;
- const need=deckNeed(p);
+ const need=deckNeed(p),t=P(p).pers;
+ if(RNG()<0.12*t.bluff){const mine=new Set(owned(p).map(id=>where(id)).filter(w=>w.t==='seat').map(w=>w.d));
+  const dec=ok.filter(d=>d!=='N'&&!mine.has(d)&&!(topClaimOf(d)&&topClaimOf(d).p===p));
+  if(dec.length){return dec.sort((a,b)=>cnt[b]-cnt[a])[0]}} // pile onto a colour he has no men in
  const o=ok.map(d=>({d,v:Math.max(0.05,1+need[d])/Math.pow(1+cnt[d],1.15)}));
  return soft(o,0.12).d;
 }
@@ -804,6 +812,7 @@ async function game(){
   if(S.finalRound){cap('The final round is over. Yezhov falls, and the Terror is over.');render();await wait(2000);S.over=true;break}
   if(!S.nkvdMet&&S.decks.N.length){S.disc.N.push(S.decks.N.pop());S.stats.burn++;cap('The NKVD did not meet. Stalin grows impatient: a blue card is burned.');render();await wait(1300)}
   await drawPhase();
+  aiReadHands();
   if(!S.decks.N.length){S.finalRound=true;cap('The last blue card has been drawn. One final round, then the Terror ends.');render();await wait(2000)}
   if(S.round>=15)S.over=true;
  }
