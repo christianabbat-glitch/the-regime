@@ -1,0 +1,1827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Regime</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=PT+Sans:wght@400;700&family=PT+Sans+Narrow:wght@700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:#2a1d17;color:#f3e9d2;font-family:'PT Sans',sans-serif;overflow:hidden}
+body.tall{overflow-y:auto;overflow-x:hidden}
+body.tall #top{flex-direction:column}
+button{font-family:inherit;cursor:pointer}
+#app{display:flex;height:100vh}
+body.tall #app{flex-direction:column;height:auto}
+#bw{position:relative;flex:0 0 auto;overflow:hidden;background:#1d140f}
+#board{position:absolute;left:0;top:0;width:1000px;height:1000px;transform-origin:0 0;background:#efe6d0;color:#2a1d17;overflow:hidden}
+.ab{position:absolute}
+.lbl{position:absolute;font-family:Oswald,sans-serif;letter-spacing:.06em;white-space:nowrap;transform-origin:0 50%;line-height:18px}
+.box{position:absolute;border-radius:8px}
+.bt{font-family:Oswald,sans-serif;letter-spacing:.07em;font-size:15px}
+.bs{font-size:11px;opacity:.85}
+.slotb{position:absolute;width:58px;height:24px;border-radius:5px;border:1.5px dashed}
+.tok{position:absolute;box-sizing:border-box;width:40px;height:26px;border-radius:5px;background:#f6efdc;color:#1a120d;border:1.5px solid #1a120d;font-family:'PT Sans',Arial,sans-serif;font-weight:700;font-size:17px;letter-spacing:.01em;cursor:default;display:flex;align-items:center;justify-content:center;transition:left .8s ease,top .8s ease,background .4s,opacity .4s;box-shadow:0 1px 2px rgba(0,0,0,.4);white-space:nowrap;z-index:5}
+.tok span{pointer-events:none}
+#tip{position:fixed;z-index:45;background:#f8f1df;color:#2a1d17;border:2px solid #1a120d;border-radius:8px;padding:7px 10px;font-size:12.5px;line-height:1.3;max-width:240px;display:none;box-shadow:0 4px 12px rgba(0,0,0,.5)}
+#tip.on{display:block}
+#tip b{font-size:14px}
+.tok.starter{background:#15110e;color:#fff;border:2.5px solid #f3e6c4;box-shadow:0 0 0 1.5px #15110e,0 2px 5px rgba(0,0,0,.55)} /* nobody's starting men: black, ringed in cream (not .np: that's the player-count picker) */
+.tok.mine{box-shadow:0 0 0 3px #fff200,0 0 0 5px #1a120d,0 0 12px 5px rgba(255,236,0,.85)}
+.tok .ob{position:absolute;left:-6px;top:-6px;width:13px;height:13px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 2px #000}
+.tok .ob.nob{width:15px;height:15px;left:-7px;top:-7px;background:linear-gradient(45deg,transparent 40%,#c0392b 40%,#c0392b 60%,transparent 60%),#fff;border:2px solid #c0392b;box-shadow:0 0 2px #000}
+.tok .md{position:absolute;right:-9px;top:-11px;font-style:normal;font-size:15px;line-height:15px;letter-spacing:-2px;color:#ffd23f;text-shadow:0 0 1px #000,0 0 1px #000,1px 1px 0 #5a3d00,-1px -1px 0 #5a3d00,1px -1px 0 #5a3d00,-1px 1px 0 #5a3d00;white-space:nowrap;pointer-events:none;z-index:2}
+.tok.pick{outline:3px solid #ff2fd0;outline-offset:2px;cursor:pointer;z-index:9;animation:pk 1s infinite}
+.tok.hl{outline:3px solid #e8412f;outline-offset:2px;z-index:8}
+.tok.subj{z-index:8}
+.tok.subj::after{content:'';position:absolute;inset:-9px;border:4px solid #ff1a1a;border-image:repeating-linear-gradient(45deg,#ff1a1a 0 5px,#fff 5px 9px) 4;pointer-events:none;box-shadow:0 0 8px 3px rgba(255,26,26,.85);animation:tgt 1.2s ease-in-out infinite}
+.tok.subj::before{content:'';position:absolute;left:-15px;bottom:-15px;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle,#ff1a1a 0 2.5px,#fff 2.5px 4.5px,#ff1a1a 4.5px 6.5px,#fff 6.5px 8px);box-shadow:0 0 0 1.5px #1a120d,0 0 6px 2px rgba(255,26,26,.8);z-index:3}
+@keyframes tgt{50%{box-shadow:0 0 15px 7px rgba(255,26,26,.95)}}
+@keyframes pk{50%{outline-color:#ffd84a}}
+.pile{position:absolute;width:32px;height:46px;border-radius:4px;border:2px solid rgba(0,0,0,.35);box-shadow:0 2px 0 rgba(0,0,0,.25),0 4px 0 rgba(0,0,0,.15)}
+.pile.pick{outline:3px solid #ff2fd0;outline-offset:2px;cursor:pointer;animation:pk 1s infinite}
+.pile.empty{opacity:.25;box-shadow:none}
+.pcount{position:absolute;width:32px;text-align:center;font-size:11px;color:#4a3d27}
+#panel{flex:1;min-width:0;display:flex;flex-direction:column;padding:8px 12px 0;gap:8px;min-height:0;overflow:auto}
+#top{display:flex;align-items:flex-start;gap:10px;flex-shrink:0}
+#pl,#tbl,#mine{flex-shrink:0}
+#cap{flex:1;font-size:15px;line-height:1.3;min-height:42px}
+#cap .pr{display:block;color:#ffd84a;font-weight:700}
+#ctl{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#ctl button,.btn{background:#4a3226;color:#f3e9d2;border:1px solid #7a5a45;border-radius:6px;padding:5px 9px;font-size:12px}
+#ctl button:hover,.btn:hover{background:#5d4030}
+#pl{display:flex;flex-wrap:wrap;gap:6px}
+.pchip{background:#3a2a22;border-radius:8px;padding:5px 8px;min-width:118px;border:2px solid #3a2a22;font-size:12px}
+.pchip.lead{border-color:#ffd84a}
+.pchip.pick{border-color:#ff2fd0;cursor:pointer}
+.pchip .nm{font-weight:700;font-size:13px;display:flex;align-items:center;gap:5px}
+.pchip .dot{width:11px;height:11px;border-radius:50%;border:2px solid #fff}
+.backs{display:flex;gap:5px;margin-top:4px;min-height:14px}
+.bg{display:flex}
+.bk{width:8px;height:13px;border-radius:2px;border:1px solid rgba(0,0,0,.45);margin-right:-3px}
+.rvl{font-size:11px;color:#d8c9ad;margin-top:3px}
+#tbl{background:radial-gradient(ellipse at 50% 40%,#4d3426,#36241b);border-radius:10px;padding:8px 10px;min-height:220px;position:relative;border:1px solid #5a4030}
+#tbl .th{display:flex;align-items:center;gap:8px;font-family:Oswald,sans-serif;letter-spacing:.06em;font-size:15px;margin-bottom:6px;min-height:22px}
+#tbl .th i{width:14px;height:14px;border-radius:3px;display:inline-block}
+#trow{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.tslot{display:flex;flex-direction:column;align-items:center;gap:3px;transition:transform .6s ease}
+.tslot .who{font-size:11px;color:#d8c9ad;max-width:96px;text-align:center}
+#tug{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;min-height:20px;flex-wrap:wrap}
+#tug .fc{width:100%;font-size:13px;color:#f3e9d2;background:rgba(0,0,0,.25);border-left:3px solid #ffd84a;padding:4px 8px;border-radius:4px}
+#tug .side{display:flex;gap:3px;align-items:center}
+#tug .v{width:10px;height:14px;border-radius:2px}
+#res{margin-top:4px;font-size:14px;font-weight:700;color:#ffd84a;min-height:18px}
+#mine{display:flex;gap:6px;flex-wrap:wrap}
+.mc{width:82px;min-height:46px;background:#f3e9d2;color:#2a1d17;border-radius:6px;padding:3px 6px;font-size:10px;border-left:6px solid #999;position:relative;line-height:1.2}
+.mc b{font-size:11px;display:block;overflow-wrap:anywhere}
+.mc .rb{display:block;font-size:9px;font-weight:700;color:#7d1d1a;margin-top:1px}
+.mc.pick{outline:3px solid #ff2fd0;cursor:pointer}
+.mc.dead{opacity:.45}
+.mc.blank{border-left-color:#555;background:#d8cdb6;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}
+#hand{position:sticky;bottom:0;flex:1 0 192px;margin:0 -12px;overflow:hidden;background:linear-gradient(to bottom,rgba(42,29,23,0),#2a1d17 30%);z-index:6}
+.hcw{position:absolute;bottom:24px;transition:transform .25s ease,left .25s ease;transform-origin:50% 120%}
+.hcw.dim .card{filter:brightness(.55)}
+.hcw.can{cursor:pointer}
+.hcw.can .card{box-shadow:0 0 0 3px #ff2fd0}
+.card{width:92px;height:132px;position:relative;transform-style:preserve-3d;transition:transform .5s ease}
+.card.fd{transform:rotateY(180deg)}
+.card .f,.card .b{position:absolute;inset:0;border-radius:8px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+.card .f{background:linear-gradient(to bottom right,#f8f1df 0 57%,#e6d3a8 57% 100%);color:#2a1d17;border:2px solid #1a120d;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.card .b{transform:rotateY(180deg);border:2px solid #1a120d;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.card .h{height:15px;font-family:Oswald,sans-serif;font-size:8.5px;letter-spacing:.1em;display:flex;align-items:center;padding-left:6px}
+.card .a{position:absolute;top:18px;left:5px;right:12px}
+.card .a b{font-size:9.5px;line-height:1.15;display:block}
+.card .a .ad,.card .a .as,.card .r .rf{display:none}
+.card .r{position:absolute;right:6px;bottom:6px;left:6px;text-align:right}
+.card .r b{font-family:Oswald,sans-serif;font-size:12px;letter-spacing:.04em;vertical-align:middle}
+.rv{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;border-radius:10px;font-family:Oswald,sans-serif;font-size:11.5px;font-weight:600;color:#fff;padding:0 4px;vertical-align:middle;margin-right:3px;letter-spacing:0}
+.hi{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:12px;border-radius:6px;font-family:Oswald,sans-serif;font-size:9.5px;font-weight:600;color:#fff;padding:0 3px;margin-right:5px;letter-spacing:0;box-shadow:0 0 0 1px rgba(255,255,255,.85)}
+.rv.pos,.hi.pos{background:#2e8b57}.rv.pmv{background:linear-gradient(90deg,#2e8b57 0 50%,#c0392b 50% 100%)}.rv.neg,.hi.neg{background:#c0392b}.rv.zero,.hi.zero{background:#7d7d7d}.rv.def,.hi.def{background:#3d6b8a}.rv.amd,.hi.amd{background:#7b4fa0}
+.hi svg{width:8px;height:10px}
+.card.mid .rv{min-width:24px;height:24px;font-size:14px;border-radius:12px}
+.card.big .rv{min-width:28px;height:28px;font-size:16px;border-radius:14px}
+.card.big .hi{height:16px;min-width:22px;font-size:12px;border-radius:8px}
+.card .fate{display:none;position:absolute;left:5px;bottom:27px;font-size:7.5px;font-weight:700;color:#7d1d1a;text-transform:uppercase}
+.card.ag .r{opacity:.3}.card.rs .a{opacity:.3}
+.card.mid{width:138px;height:196px}
+.card.tb{width:80px;height:116px}
+.card.scard{width:80px;height:116px}
+.card.scard .f{background:radial-gradient(ellipse at 50% 30%,#8e2420,#5a1311);border:2px solid #d4af37;color:#f3e9d2}
+.card.scard .b{border:2px solid #d4af37}
+.scard .sh{font-family:Oswald,sans-serif;font-size:10px;letter-spacing:.2em;text-align:center;padding-top:6px;color:#f1d98a}
+.scard .sbig{margin:8px auto 6px;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:Oswald,sans-serif;font-size:20px;font-weight:600;color:#fff;box-shadow:0 0 0 2px #f1d98a}
+.scard .stx{font-size:9.5px;line-height:1.2;text-align:center;padding:0 5px;font-style:italic}
+.scard .f.sm .sbig{width:28px;height:28px;margin:5px auto 4px;font-size:15px}.scard .f.sm .stx{font-size:8.5px;line-height:1.15;padding:0 4px}
+.peek{font-size:10.5px;color:#ffd84a;max-width:120px;text-align:center;line-height:1.2}
+.trk{position:absolute;border-radius:6px;padding:3px 6px;font-size:10px;line-height:1.15;color:#fff;border:2px solid transparent;transition:box-shadow .3s,border-color .3s}
+.trk b{display:block;font-family:Oswald,sans-serif;font-size:11px;letter-spacing:.05em}
+.trk.on{border-color:#ffd84a;box-shadow:0 0 10px 3px rgba(255,216,74,.85)}
+.card.tb .a b{font-size:8.5px}
+.card.tb .h{font-size:7.5px;height:13px}
+.card.tb .r b{font-size:11px}
+.card.tb .rv{min-width:17px;height:17px;font-size:10.5px}
+.card.tb .fate{display:none}
+.card.fatec{width:80px;height:116px}
+.card.fatec .a,.card.fatec .r{opacity:.18}
+.card.fatec .h{font-size:7.5px;height:13px}
+.card.fatec .fate{display:block;left:5px;right:5px;bottom:auto;top:46px;text-align:center;font-size:12px;background:#7d1d1a;color:#fff;padding:4px 2px;border-radius:4px;letter-spacing:.04em}
+.nom{display:inline-block;margin:6px 0 0;padding:3px 8px;border-radius:5px;font-size:12.5px;font-weight:700}
+.card.mid .h{height:20px;font-size:11px}
+.card.mid .a{top:24px;left:8px;right:16px}
+.card.mid .a b{font-size:12.5px}
+.card.mid .a .ad{display:block;font-size:10.5px;margin-top:4px;line-height:1.25}
+.card.mid .a .as{display:block;font-size:10px;margin-top:3px;font-style:italic;color:#5a4a30}
+.card.mid .r b{font-size:16px}
+.card.mid .fate{font-size:9px;bottom:34px}
+.card.big{width:220px;height:312px}
+.card.big .h{height:24px;font-size:13px}
+.card.big .a{top:30px;left:10px;right:22px}
+.card.big .a b{font-size:15px}
+.card.big .a .ad{display:block;font-size:12.5px;margin-top:6px;line-height:1.3}
+.card.big .a .as{display:block;font-size:12px;margin-top:5px;font-style:italic;color:#5a4a30}
+.card.big .r{right:10px;bottom:10px}
+.card.big .r b{font-size:20px}
+.card.big .r .rf{display:block;font-size:11.5px;font-style:italic;line-height:1.25}
+.card.big .fate{font-size:10px;bottom:44px;left:10px}
+.card.chr .f{background:#f3e9d2}
+.card.chr .cn{position:absolute;top:22px;left:7px;right:7px;font-weight:700;font-size:11px;line-height:1.15}
+.card.chr .ct{position:absolute;top:56px;left:7px;right:7px;font-size:9px;line-height:1.2;color:#5a4a30}
+#pv{position:fixed;z-index:40;display:none;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+#pv.on{display:flex}
+#pv button{pointer-events:auto;background:#ffd84a;color:#2a1d17;border:none;border-radius:8px;padding:8px 14px;font-weight:700;font-size:14px}
+#ov{position:fixed;inset:0;background:rgba(20,12,8,.86);z-index:50;display:none;align-items:center;justify-content:center;padding:16px}
+#ov.on{display:flex}
+.ovb{background:#3a2a22;border:1px solid #7a5a45;border-radius:12px;padding:22px 26px;max-width:640px;width:100%;max-height:92vh;overflow:auto;line-height:1.45}
+.ovb h1{font-family:Oswald,sans-serif;letter-spacing:.05em;margin:0 0 6px;font-size:30px}
+.ovb h2{font-family:Oswald,sans-serif;letter-spacing:.05em;font-size:18px;margin:16px 0 4px}
+.ovb p{margin:6px 0}
+.np{display:flex;gap:8px;margin:12px 0}
+.np button{font-size:18px;padding:10px 18px;background:#4a3226;color:#f3e9d2;border:2px solid #7a5a45;border-radius:8px}
+.np button.on{border-color:#ffd84a}
+.go{background:#ffd84a!important;color:#2a1d17!important;border:none!important;font-weight:700;font-size:16px!important;padding:10px 20px!important;border-radius:8px}
+table.fin{border-collapse:collapse;width:100%;font-size:13px}
+.ovb input{font:inherit;padding:7px 9px;border-radius:6px;border:1px solid #7a5a45;background:#f8f1df;color:#2a1d17}
+.lf{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}.lerr{color:#ff9a8a;min-height:1em}
+#netbar{position:fixed;left:8px;bottom:6px;z-index:40;font-size:12px;background:rgba(26,18,13,.88);color:#e8dcc0;padding:4px 9px;border-radius:6px;border:1px solid #5a4030;pointer-events:none}
+#netbar.bad{background:#7d1d1a;color:#fff;border-color:#ff8a7a}
+table.fin td,table.fin th{border-bottom:1px solid #5a4030;padding:5px 6px;text-align:left;vertical-align:top}
+.fly{position:fixed;z-index:30;pointer-events:none;transition:left .55s ease,top .55s ease,transform .55s ease}
+#chat{position:fixed;right:10px;bottom:10px;width:min(380px,calc(100vw - 20px));height:min(72vh,600px);background:#f8f1df;border:2px solid #2a1d17;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.45);display:none;flex-direction:column;z-index:70;font-size:13.5px;color:#2a1d17}
+#chat.on{display:flex}
+#chat .chd{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:#2a1d17;color:#f3e6c4;font:600 14px Oswald,sans-serif;letter-spacing:1px;border-radius:7px 7px 0 0}
+#chat .chd button{background:none;border:0;color:#f3e6c4;font-size:20px;line-height:1;cursor:pointer;padding:0 4px}
+#chat .chl{flex:1;overflow-y:auto;padding:8px 10px}
+#chat .cm{margin:0 0 6px;line-height:1.32;word-wrap:break-word}
+#chat .sys{font-style:italic;color:#6b5a48}
+#chat .tr{border:1.5px solid #9c7a0c;border-radius:7px;padding:6px 8px;background:#fffaf0;margin:0 0 8px;line-height:1.35}
+#chat .tr .st{display:block;font-size:12px;color:#6b5a48;margin-top:3px}
+#chat .tr button,#chat .tf button,#chat .cin button{font:600 12.5px system-ui,sans-serif;padding:5px 10px;border-radius:6px;border:1.5px solid #2a1d17;background:#f3e6c4;color:#2a1d17;cursor:pointer;margin:5px 6px 0 0}
+#chat .tr button.cgo,#chat .tf button.cgo,#chat .cin button.cgo{background:#2a1d17;color:#f3e6c4}
+#chat button:disabled{opacity:.35;cursor:not-allowed}
+#chat .chip{display:inline-block;width:11px;height:11px;border-radius:2px;vertical-align:-1px;margin:0 3px 0 2px;border:1px solid rgba(0,0,0,.35)}
+#chat .cin{display:flex;gap:6px;padding:8px;border-top:1px solid #cdb98f;align-items:center}
+#chat .cin input{flex:1;min-width:0;padding:7px 8px;border:1px solid #9c8a6a;border-radius:6px;font-size:16px;background:#fff}
+#chat .cin button{margin:0}
+#chat .tf{padding:8px 10px;border-top:1px solid #cdb98f;background:#f1e6cb;max-height:46%;overflow-y:auto}
+#chat .tf .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
+#chat .tf .who button.sel{background:#2a1d17;color:#f3e6c4}
+#chat .tf .stp{display:inline-flex;align-items:center;gap:3px;border:1px solid #cdb98f;border-radius:6px;padding:2px 4px;background:#fffaf0}
+#chat .tf .stp button{margin:0;padding:1px 7px}
+#chat .tf .flbl{font-weight:700;font-size:12px;flex-basis:100%}
+.badge:empty{display:none}.badge{background:#b3261e;color:#fff;border-radius:9px;padding:0 6px;font-size:11px;margin-left:5px}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="bw"><div id="board"><div id="stat"></div><div id="toks"></div></div></div>
+ <div id="panel">
+  <div id="top"><div id="cap"></div><div id="ctl"><button data-x="pause">Pause</button><button data-x="speed">Speed: normal</button><button data-x="rules">Rules</button><button data-x="new">New game</button><button data-x="chat">Chat<span class="badge" id="chbadge"></span></button></div></div>
+  <div id="pl"></div>
+  <div id="tbl"><div class="th" id="th"></div><div id="trow"></div><div id="tug"></div><div id="res"></div></div>
+  <div id="mine"></div>
+  <div id="hand"></div>
+ </div>
+</div>
+<div id="pv"></div>
+<div id="tip"></div>
+<div id="chat"></div>
+<div id="ov"><div class="ovb" id="ovb"></div></div>
+<script>
+"use strict";
+// ================= DATA =================
+const D=['P','N','I','R','J'];
+const DN={P:'Propaganda',N:'NKVD',I:'Industry',R:'Red Army',J:'Judiciary'};
+const DC={P:'#e3b521',N:'#2f62b0',I:'#2f7d4a',R:'#b3261e',J:'#222222'};
+const DK={P:'#9c7a0c',N:'#1d4280',I:'#1e5632',R:'#7c1912',J:'#000000'};
+const DT={P:'#3a2d00',N:'#ffffff',I:'#ffffff',R:'#ffffff',J:'#ffffff'};
+const DL={P:'#7a5c00',N:'#2456a6',I:'#2c6e43',R:'#a3221b',J:'#1b1b1b'};
+const ANG={P:9,N:27,I:45,R:63,J:81};
+const PCOL=['#8e24ff','#ff8f00','#00b8d9','#ff2e93','#7cc22a','#a0522d'];
+const PNAMES=['You','Masha','Pyotr','Sasha','Olga','Ivan'];
+const HAND=15;
+const SEATS=8; // seats in each department
+const RANKN=['head','second','third','fourth','fifth','sixth','seventh','eighth'];
+// The starting chart: Harry's cast of 41, each in roughly the post he held in 1936. Seat 1 is the department head.
+// Ownership is still dealt at random; only the seating is fixed.
+const CHART={
+P:[["Andrei","Zhdanov","AZ","Party secretary for ideology"],["Lev","Mekhlis","LM","Editor of Pravda"],["Nikolai","Bukharin","NB","Editor of Izvestia"],["Andrei","Bubnov","AB","Commissar of Education"],["Karl","Radek","KR","Izvestia's star commentator"],["Nikolai","Uglanov","NU","Former Moscow party boss"],["Mikhail","Koltsov","MK","Pravda's star reporter"],["Pavel","Postyshev","PP","Party secretary who brought back the New Year tree"]],
+N:[["Genrikh","Yagoda","GY","Commissar of Internal Affairs"],["Nikolai","Yezhov","NY","Party secretary watching the NKVD"],["Mikhail","Frinovsky","MF","Border and internal troops"],["Yefim","Yevdokimov","YY","Veteran Chekist"],["Artur","Artuzov","AA","Former foreign intelligence chief"],["Jekabs","Peterss","JP","Co-founder of the Cheka"],["Nestor","Lakoba","NL","Party boss of Abkhazia"],["Lavrenti","Beria","LB","Party boss of the Caucasus"]],
+I:[["Sergo","Ordzhonikidze","SO","Commissar of Heavy Industry"],["Lazar","Kaganovich","LK","Commissar of Railways"],["Vlas","Chubar","VC","Deputy Premier"],["Georgy","Pyatakov","GP","Deputy Commissar of Heavy Industry"],["Alexei","Rykov","AR","Commissar of Communications"],["Nikita","Khrushchev","NK","Moscow party chief, builder of the Metro"],["Robert","Eikhe","RE","Party boss of West Siberia"],["Andrei","Tupolev","AT","Chief aircraft designer"]],
+R:[["Kliment","Voroshilov","KV","Commissar of Defence"],["Mikhail","Tukhachevsky","MT","Deputy Commissar of Defence"],["Alexander","Yegorov","AY","Chief of the General Staff"],["Vasily","Bluykher","VB","Commander of the Far Eastern Army"],["Semyon","Budyonny","SB","Marshal of the cavalry"],["Iona","Yakir","IY","Commander, Kiev Military District"],["Ieronim","Uborevich","IU","Commander, Belorussian Military District"],["Yan","Berzin","YB","Chief of military intelligence"]],
+J:[["Andrey","Vyshinsky","AV","Prosecutor General"],["Vasiliy","Ulrikh","VU","Chairman of the Military Collegium"],["Ivan","Akulov","IA","Former Prosecutor General"],["Jan","Rudzutak","JR","Former head of Party Control"],["Evgeny","Pashukanis","EP","Deputy Commissar of Justice"],["Valentin","Trifonov","VT","Old Bolshevik military judge"],["Ivan","Golyakov","IG","Future head of the Supreme Court"],["Georgy","Malenkov","GM","Head of the Party's cadres department"]],
+};
+const RIGHTHAND=["Vyacheslav","Molotov","VM","Chairman of the Council of People's Commissars"];
+// Six men who belong to nobody are already in place when the game opens (white on black), Kirov among the honoured dead.
+const STARTERS=[['lub',["Grigory","Zinoviev","GZ","Former head of the Comintern, awaiting trial"]],['lub',["Ivan","Bakayev","IB","Former Cheka chief of Petrograd, awaiting trial"]],
+ ['gulag',["Pyotr","Zalutsky","PZ","Zinoviev's Leningrad man, five years in the camps since 1935"]],['gulag',["Gaya","Gai","GG","Cavalry corps commander, five years in the camps since 1935"]],
+ ['exile',["Leon","Trotsky","LT","Founder of the Red Army, in exile"]],['maus',["Sergei","Kirov","SK","Leningrad party chief, murdered on 1 December 1934"]]];
+function castMen(){
+ const row=(home,n)=>[home,n[1],n[0]+' '+n[1],n[3],n[2]];
+ const out=[];for(const d of D)for(const n of CHART[d])out.push(row(d,n));
+ out.push(row('RH',RIGHTHAND));
+ for(const[t,n]of STARTERS)out.push(row(t,n));
+ return out}
+
+// Agendas. k = effect, z = who it can be aimed at, x = what Support adds, c = copies in the deck.
+const AG={
+P:[
+{c:1,t:'Expose the wreckers in the coal trust.',d:'Reveal who owns an Industry man. The Party line becomes Industry.',k:'expose',z:{seat:'I'},x:'one',line:'I'},
+{c:1,t:'Vigilance in the Red Army!',d:'Reveal who owns a Red Army man. The Party line becomes the Red Army.',k:'expose',z:{seat:'R'},x:'one',line:'R'},
+{c:1,t:'Unmask the enemies within the organs.',d:'Reveal who owns an NKVD man. The Party line becomes the NKVD.',k:'expose',z:{seat:'N'},x:'one',line:'N'},
+{c:1,t:'Unmask the saboteurs of Soviet justice.',d:'Reveal who owns a Judiciary man. The Party line becomes the Judiciary.',k:'expose',z:{seat:'J'},x:'one',line:'J'},
+{c:1,t:'Bourgeois formalism in the arts.',d:'Reveal who owns a Propaganda man. The Party line becomes Propaganda.',k:'expose',z:{seat:'P'},x:'one',line:'P'},
+{c:1,t:'The Party has erred: the line is withdrawn.',d:'The Party line names nobody.',k:'none',z:{none:1},x:'none',line:'-'},
+{c:4,t:'The Canal reforges the enemies of the people.',d:'Send a prisoner from the Lubyanka to the White Sea Canal.',k:'feed',z:{pris:['lub']},x:'one'},
+{c:2,t:'Shock workers for the White Sea Canal.',d:'Pick a prisoner in the Gulag: he is sent to dig the Canal.',k:'feed',z:{pris:['gulag']},x:'one'},
+{c:1,t:"Honour Comrade Stalin's closest companions.",d:'Pin the Order of Lenin on a member of the Politburo.',k:'medal',z:{polit:1},x:'one'},
+{c:2,t:'A new favourite at the dacha.',d:"A department head trades places with Stalin's right hand.",k:'favourite',z:{heads:1},x:'one'},
+{c:1,t:'Self-criticism in the editorial office.',d:'A Propaganda man moves down two seats.',k:'demote',n:2,z:{seat:'P'},x:'one'},
+{c:2,t:'Strengthen the organs with Party cadres.',d:"A man from any other department moves to the NKVD's bottom seat.",k:'transferTo',to:'N',z:{anyBut:'N'},x:'one'},
+{c:1,t:'Send a correspondent to Paris.',d:'A Propaganda man is posted abroad and stays there: he goes into exile, if a place is free.',k:'exileOut',z:{seat:'P'},x:'one'},
+{c:1,t:'Cadres decide everything.',d:"A man from any other department moves to Industry's bottom seat.",k:'transferTo',to:'I',z:{anyBut:'I'},x:'one'},
+{c:2,t:'Party organisers for the Army.',d:"A man from any other department moves to the Red Army's bottom seat.",k:'transferTo',to:'R',z:{anyBut:'R'},x:'one'},
+{c:2,t:'Exchange cadres with the organs.',d:'A Propaganda man trades places with the NKVD man in the same rank.',k:'swap',with:'N',z:{seat:'P'},x:'one'},
+{c:2,t:'A denunciation in Pravda.',d:'Arrest a man in the Party line’s department. If it names nobody, the chair picks the department.',k:'arrest',z:{seat:'LINE'},x:'one'},
+{c:2,t:'The workers demand the supreme penalty.',d:'Factory rallies demand blood: a prisoner in the Lubyanka is shot.',k:'shoot',z:{pris:['lub']},x:'one'},
+{c:4,t:'Disgraced in Pravda.',d:'Pick a man in any department: he drops to its bottom seat, and the Party line turns on his department.',k:'bottom',z:{anySeat:1},x:'one',line:'*'},
+{c:4,t:'Revise the Short Course.',d:'Rewrite Party history. Pick a dead man: from the grave he is honoured in the Mausoleum, or from the Mausoleum he goes back into the grave. Men killed in exile cannot be honoured.',k:'history',z:{dead:1},x:'one'},
+],
+N:[
+{c:5,t:'Arrest the enemies named by the Party.',d:'Arrest a man in the Party line’s department. If it names nobody, the chair picks the department.',k:'arrest',z:{seat:'LINE'},x:'one'},
+{c:3,t:'Root out the whole nest.',d:'Arrest a man in the Party line’s department and the two men below him. If it names nobody, the chair picks the department.',k:'arrest',z:{seat:'LINE'},x:'next',nx:2},
+{c:3,t:'Arrest the conspirators named in Pravda.',d:'Arrest a man in the department the Party line names, and the man below him.',k:'arrest',z:{seat:'LINE'},x:'next',nx:1},
+{c:3,t:'Mass operation against anti-Soviet elements.',d:'Arrest a man in the fifth to eighth seat of any department.',k:'arrest',z:{low:1},x:'one'},
+{c:2,t:'The Politburo must be cleansed.',d:'Arrest a member of the Politburo.',k:'arrest',z:{polit:1},x:'one'},
+{c:3,t:'Purge our own ranks.',d:'Arrest an NKVD man and the man below him.',k:'arrest',z:{seat:'N'},x:'next',nx:1},
+{c:2,t:"Purge Yagoda's men.",d:'Arrest an NKVD man and the two men below him.',k:'arrest',z:{seat:'N'},x:'next',nx:2},
+{c:1,t:'The Yezhov men are unmasked.',d:'Arrest the men in the top four seats of the NKVD.',k:'arrest',z:{fixed:'headN'},x:'next',nx:3},
+{c:5,t:'Liquidate counter-revolutionary elements in the camps.',d:'A prisoner in the Lubyanka, the Gulag or on the Canal is shot.',k:'shoot',z:{pris:['lub','gulag','canal']},x:'one'},
+{c:2,t:'The long arm.',d:"Send an assassin after a man in exile. He dies.",k:'assassin',z:{exile:1},x:'one'},
+{c:2,t:'Uncover the military-fascist plot.',d:'Arrest the men in the top four seats of the Red Army.',k:'arrest',z:{fixed:'headR'},x:'next',nx:3},
+{c:3,t:'Purge the military districts.',d:'Arrest a Red Army man and the man below him.',k:'arrest',z:{seat:'R'},x:'next',nx:1},
+{c:2,t:'Arrest the political commissars.',d:'Arrest a Red Army man and the two men below him.',k:'arrest',z:{seat:'R'},x:'next',nx:2},
+{c:2,t:'Wreckers on the railways.',d:'Arrest an Industry man and the man below him.',k:'arrest',z:{seat:'I'},x:'next',nx:1},
+{c:2,t:'The parallel centre in Heavy Industry.',d:'Arrest an Industry man and the two men below him.',k:'arrest',z:{seat:'I'},x:'next',nx:2},
+{c:2,t:'Hunt the double-dealers in the press.',d:'Arrest a Propaganda man and the man below him.',k:'arrest',z:{seat:'P'},x:'next',nx:1},
+{c:2,t:"Purge the Prosecutor's Office.",d:'Arrest a Judiciary man and the man below him.',k:'arrest',z:{seat:'J'},x:'next',nx:1},
+{c:2,t:"Send investigators to the Prosecutor's Office.",d:"A man from any other department moves to the Judiciary's bottom seat.",k:'transferTo',to:'J',z:{anyBut:'J'},x:'one'},
+{c:1,t:'Fell guarding the Soviet border.',d:"No vote. The man in the NKVD's bottom seat is killed at Lake Khasan and buried with honours in the Mausoleum.",k:'accident',novote:1,z:{fixed:'bottomN'},x:'one'},
+{c:2,t:'Place informers in the editorial offices.',d:"A man from any other department moves to Propaganda's bottom seat.",k:'transferTo',to:'P',z:{anyBut:'P'},x:'one'},
+{c:2,t:'Plenipotentiaries for the Army.',d:"A man from any other department moves to the Red Army's bottom seat.",k:'transferTo',to:'R',z:{anyBut:'R'},x:'one'},
+{c:3,t:'Sentence by the Special Board.',d:'Arrest a man in the Party line’s department and the two men below him. They go straight to the Gulag, with no trial. If it names nobody, the chair picks the department.',k:'oso',z:{seat:'LINE'},x:'next',nx:2},
+{c:1,t:'Recall the residents from abroad.',d:'An NKVD man ordered home decides not to come: he defects into exile, if a place is free.',k:'exileOut',z:{seat:'N'},x:'one'},
+{c:5,t:'Troika: sentence by special procedure.',d:'Three NKVD officers, no court: everyone in the Lubyanka is sentenced to the Gulag.',k:'troika',z:{none:1},x:'none'},
+],
+I:[
+{c:1,t:'Hero of Socialist Labour.',d:'Pin the Order of Lenin on an Industry man.',k:'medal',z:{seat:'I'},x:'one'},
+{c:1,t:'Storm the plan!',d:'An Industry man moves up one seat.',k:'promote',n:1,z:{seat:'I'},x:'one'},
+{c:1,t:'The plan has failed.',d:'An Industry man moves down two seats.',k:'demote',n:2,z:{seat:'I'},x:'one'},
+{c:2,t:"Tupolev's design bureau needs engineers.",d:'Pick a prisoner in the Gulag: he goes to the sharashka.',k:'toShar',z:{pris:['gulag']},x:'one'},
+{c:2,t:'Transfer cadres to the Urals.',d:"A man in the Party line’s department moves to Industry's bottom seat. If it names nobody, the chair picks the department.",k:'transferI',z:{seat:'LINE'},x:'one'},
+{c:3,t:'Double the norms on the Canal.',d:'Every prisoner on the Canal moves two places along. Whoever is pushed off the end dies.',k:'push',n:2,z:{none:1},x:'none'},
+{c:2,t:'Release the engineers from the sharashka.',d:"A prisoner in the sharashka returns to Industry's bottom seat.",k:'sharBack',z:{pris:['shar']},x:'one'},
+{c:3,t:'Dalstroy needs hands for the Kolyma goldfields.',d:'A prisoner in the Lubyanka and the next prisoner after him are sent to the Gulag.',k:'toGulag',z:{pris:['lub']},x:'next',nx:1},
+{c:3,t:'The Canal needs hands.',d:'A prisoner in the Lubyanka and the next prisoner after him are sent to dig the White Sea Canal.',k:'feed',z:{pris:['lub']},x:'next',nx:1},
+{c:3,t:'Celebrate a Stakhanovite in the Party press.',d:"A man from any other department moves to Propaganda's bottom seat.",k:'transferTo',to:'P',z:{anyBut:'P'},x:'one'},
+{c:2,t:"Elect workers as people's assessors.",d:"A man from any other department moves to the Judiciary's bottom seat.",k:'transferTo',to:'J',z:{anyBut:'J'},x:'one'},
+{c:2,t:'Engineers for the tank divisions.',d:"A man from any other department moves to the Red Army's bottom seat.",k:'transferTo',to:'R',z:{anyBut:'R'},x:'one'},
+{c:1,t:'A trade delegation to Berlin.',d:'An Industry man goes abroad with the delegation and does not return: he goes into exile, if a place is free.',k:'exileOut',z:{seat:'I'},x:'one'},
+{c:3,t:'Unmask the wreckers in our factories.',d:'Arrest an Industry man.',k:'arrest',z:{seat:'I'},x:'one'},
+{c:3,t:'An “accident” at the Magnitogorsk works.',d:"The man in Industry's bottom seat is killed. He is buried with honours in the Mausoleum.",k:'accident',maus:1,z:{fixed:'bottomI'},x:'one'},
+{c:2,t:'A mine collapse in the Donbas.',d:"No vote. The man in Industry's bottom seat is killed and buried with honours in the Mausoleum.",k:'accident',novote:1,z:{fixed:'bottomI'},x:'one'},
+{c:2,t:'A labour quota for the Canal.',d:'The first two prisoners in the Gulag queue are sent to dig the White Sea Canal.',k:'feed',z:{fixed:'frontGulag'},x:'next',nx:1},
+],
+R:[
+{c:2,t:'Replace the General Staff.',d:'The head of the Red Army is sent to its bottom seat. Everyone below moves up.',k:'bottom',z:{fixed:'headR'},x:'one'},
+{c:1,t:'Increase tank production.',d:'A Red Army man trades places with the Industry man in the same rank.',k:'swap',with:'I',z:{seat:'R'},x:'one'},
+{c:2,t:'We honour the victorious battle against the fascists in Finland.',d:'Pin the Order of Lenin on a Red Army man.',k:'medal',z:{seat:'R'},x:'one'},
+{c:2,t:'Recall experienced officers from the camps.',d:"The first prisoner in the Gulag queue takes the Red Army's bottom seat.",k:'draft',z:{fixed:'frontGulag'},x:'one'},
+{c:3,t:'Deepen the Canal for the Navy.',d:'Every prisoner on the Canal moves one place along. Whoever is pushed off the end dies.',k:'push',n:1,z:{none:1},x:'none'},
+{c:1,t:'Military advisers to Spain.',d:'A Red Army man goes abroad into exile, if a place is free.',k:'exileOut',z:{seat:'R'},x:'one'},
+{c:2,t:'Defend the Far East.',d:'A Red Army man is posted to its bottom seat.',k:'bottom',z:{seat:'R'},x:'one'},
+{c:2,t:'Killed in action against the fascists.',d:"No vote. The man in the Red Army's bottom seat falls in Spain and is buried with honours in the Mausoleum.",k:'accident',novote:1,z:{fixed:'bottomR'},x:'one'},
+{c:1,t:'Promote the young commanders.',d:'A Red Army man moves up one seat.',k:'promote',n:1,z:{seat:'R'},x:'one'},
+{c:3,t:'Expose the conspiracy in the General Staff.',d:'Arrest a man in one of the top three seats of the Red Army and the man below him.',k:'arrest',z:{seat:'R',top:3},x:'next',nx:1},
+{c:2,t:'Arrest the corps commanders.',d:'Arrest a Red Army man and the two men below him.',k:'arrest',z:{seat:'R'},x:'next',nx:2},
+{c:2,t:'Purge the Far Eastern Army.',d:'Arrest a Red Army man and the three men below him.',k:'arrest',z:{seat:'R'},x:'next',nx:3},
+{c:3,t:'Political commissars for the Army.',d:"A man from any other department and the man below him move to the Red Army's bottom seats.",k:'transferTo',to:'R',z:{anyBut:'R'},x:'next',nx:1},
+{c:2,t:'Second officers to the defence industry.',d:"A Red Army man moves to Industry's bottom seat.",k:'transferTo',to:'I',z:{seat:'R'},x:'one'},
+{c:3,t:'Build the railway to the Far East.',d:'A prisoner in the Lubyanka and the next prisoner after him are sent to the Gulag to build the Baikal–Amur line.',k:'toGulag',z:{pris:['lub']},x:'next',nx:1},
+{c:2,t:'Officers for the NKVD border troops.',d:"A Red Army man moves to the NKVD's bottom seat.",k:'transferTo',to:'N',z:{seat:'R'},x:'one'},
+{c:2,t:'Court-martial for defeatism.',d:'Arrest a Red Army man.',k:'arrest',z:{seat:'R'},x:'one'},
+{c:1,t:'Manoeuvres in the Kiev district.',d:'Nothing happens.',k:'none',z:{none:1},x:'none'},
+],
+J:[
+{c:12,t:'Try the Trotskyite-Zinovievite centre.',d:'Try a prisoner in the Lubyanka and the two prisoners after him. Sentence: the Gulag.',k:'verdict',base:1,z:{pris:['lub']},x:'next',nx:2},
+{c:3,t:'Try the anti-Soviet bloc of Rights and Trotskyites.',d:'A mass trial: every prisoner in the Lubyanka is sentenced to be shot.',k:'mass',base:3,z:{none:1},x:'harsh'},
+{c:2,t:'Second category under Order No. 00447.',d:'A mass sentence: every prisoner in the Lubyanka goes to the Gulag.',k:'mass',base:1,z:{none:1},x:'harsh'},
+{c:3,t:'Ten years without the right of correspondence.',d:'Try a prisoner in the Lubyanka. Sentence: shot. His family is told he got ten years.',k:'verdict',base:3,z:{pris:['lub']},x:'one'},
+{c:4,t:'Try the accomplices of the accused.',d:'Try a prisoner in the Lubyanka. Sentence: the Canal.',k:'verdict',base:2,z:{pris:['lub']},x:'one'},
+{c:2,t:'Review the case files.',d:'Turn over the top card of the black deck before the vote. The fate in its corner is the sentence for everyone in the Lubyanka.',k:'mass',fateBase:1,z:{none:1},x:'harsh'},
+{c:2,t:'Assign specialists to the sharashka.',d:'A prisoner in the Lubyanka goes to the sharashka.',k:'toShar',z:{pris:['lub']},x:'one'},
+{c:1,t:'The wrong file was sent.',d:'A prisoner on the Canal is sent back to the end of the Gulag queue.',k:'canalBack',z:{pris:['canal']},x:'one'},
+{c:1,t:'Amnesty for the repentant.',d:"The first prisoner in the Gulag queue takes Propaganda's bottom seat.",k:'amnesty',z:{fixed:'frontGulag'},x:'one'},
+{c:2,t:'Rehabilitation.',d:"The first prisoner in the Gulag queue is freed to the bottom seat of the department the Party line names (the Judiciary's, if there is no line).",k:'rehab',z:{fixed:'frontGulag'},x:'one'},
+{c:2,t:'Recall a cadre to Moscow.',d:"A man from any other department moves to the NKVD's bottom seat.",k:'transferTo',to:'N',z:{anyBut:'N'},x:'one'},
+{c:1,t:'Appoint a new editor of Izvestia.',d:"A man from any other department moves to Propaganda's bottom seat.",k:'transferTo',to:'P',z:{anyBut:'P'},x:'one'},
+{c:1,t:'The Prosecutor sanctions the arrest.',d:'Arrest a man in the Party line’s department. If it names nobody, the chair picks the department.',k:'arrest',z:{seat:'LINE'},x:'one'},
+],
+};
+// Approval scale. Target pass rates: NKVD ~85%, Red Army ~75%, Judiciary ~65%, Propaganda ~60%, Industry ~50%;
+// about one meeting in ten deferred. Every deck is printed once: 36 cards each, 60 blue, 16 for Stalin (220 in all).
+const RESPMIX={
+P:{Amend:1,Support:13,Acclaim:1,Doubt:15,Defer:1,Abstain:4,Either:1},
+N:{Support:40,Acclaim:1,Doubt:13,Amend:1,Defer:1,Abstain:2,Either:2},
+I:{Abstain:5,Defer:1,Support:8,Acclaim:1,Doubt:19,Amend:1,Either:1},
+R:{Support:19,Acclaim:1,Doubt:10,Amend:1,Defer:1,Abstain:3,Either:1},
+J:{Defer:1,Support:14,Acclaim:1,Doubt:17,Abstain:2,Either:1},
+};
+const FLAV={
+P:{Support:'Pravda will print it on the front page.',Acclaim:'Thunderous applause, rising to an ovation.',Doubt:'The masses may not understand this.',Protest:'This is a slander against the Party!',Amend:'Let us correct the wording, comrades.',Defer:'Let the editors look at it again.',Abstain:'Pravda has no comment.',Either:'As the Party decides.'},
+N:{Support:'The organs concur.',Acclaim:'The organs will see to it tonight.',Doubt:'The file is incomplete.',Protest:'The organs know better.',Amend:"Wrong man. It's his neighbour.",Defer:'The investigation continues.',Abstain:'The organs are listening.',Either:'As the organs see fit.'},
+I:{Support:'The factory committee agrees.',Acclaim:'We will fulfil it ahead of schedule!',Doubt:'The plan cannot spare him.',Protest:'Production would collapse!',Amend:'Wrong shift, comrade. Check the roster.',Defer:'Refer it to Gosplan.',Abstain:'A report on tractor output in Kharkov.',Either:'Whichever way the plan requires.'},
+R:{Support:'The Army stands ready.',Acclaim:'Hurrah! For the Motherland, for Stalin!',Doubt:'The men will not like it.',Protest:'This insults the Red Army!',Amend:'Not him. His deputy signed the order.',Defer:'The General Staff will study it.',Abstain:'Manoeuvres in the Kiev district continue.',Either:'As the General Staff commands.'},
+J:{Support:'The court concurs.',Acclaim:'The evidence is overwhelming.',Doubt:'The court has reservations.',Protest:'This is irregular, even for us.',Amend:'The clerk has mixed up the files.',Defer:'The case is adjourned.',Abstain:'Documents are missing.',Either:'The court will follow the law, whichever way it points.'},
+};
+const FATES={Shot:13,Gulag:14,Canal:6,Sharashka:3}; // the 36 Judiciary cards' fates
+const RUNG=['the sharashka','the Gulag','the Canal','the firing squad'];
+for(const d of D)for(const a of AG[d])if(['transferTo','transferI'].includes(a.k))a.d+=(a.nx||0)>0?' If it is full, they swap places with its bottom men.':' If it is full, he swaps places with its bottom man.';
+for(const d of D)for(const a of AG[d])if(['draft','sharBack','amnesty'].includes(a.k))a.d+=` If it is full, he swaps places with its bottom man, who goes to ${a.k==='sharBack'?'the sharashka':'the Gulag'} in his place.`;
+// Stalin's voice: his own small deck. Pure weight on the scales: it never names anyone.
+const SVOICE=[['Support','+1','Stalin nods.',2],['Acclaim','+1','Comrade Stalin is pleased.',2],['Support','+1','Stalin puffs his pipe.',4],['Doubt','−1','Stalin frowns.',2],['Doubt','−1','Stalin taps his pipe on the table.',1],['Abstain','0','Stalin says nothing.',1],['Defer','','“We will come back to this.” Cannot be overruled.',1],['Abstain','0','The Gulag is cold. The longest-held in the Gulag and on the Canal die.',3,'cold']];
+function buildStalin(){const ids=[];let n=0;for(const[r,v,t,c,f]of SVOICE)for(let k=0;k<c;k++){const id='s'+(n++);CARDS[id]={id,d:'S',stalin:true,resp:r,sv:v,txt:t,cold:f==='cold'};ids.push(id)}return shuffle(ids)}
+const LINE0={id:'L0',d:'P',ag:{t:'Vigilance against the Trotskyite conspiracy.',d:'The Party line names nobody yet.',s:'',line:'-'},resp:'Abstain'};
+
+// ================= UTIL =================
+const $=s=>document.querySelector(s);
+let RNG=Math.random;
+let GRNG=Math.random; // the game's dice: seeded, so every browser in an online game rolls the same
+function rnd(n){return Math.floor(GRNG()*n)}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+function seeded(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^(s>>>15),1|s);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}}
+let SPEED=1,PAUSED=false,GEN=0;
+const CANCEL={};
+async function wait(ms){const g=GEN;if(catchingUp()){await null;if(g!==GEN)throw CANCEL;return}if(window.__fast){await new Promise(r=>setTimeout(r,0));if(g!==GEN)throw CANCEL;return}
+ let t=0;const step=50;while(t<ms*SPEED||PAUSED){await new Promise(r=>setTimeout(r,step));if(g!==GEN)throw CANCEL;if(!PAUSED)t+=step}}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+// ================= DECKS =================
+let CARDS={};
+function buildDecks(){
+ const r=seeded(1937);const keep=GRNG;GRNG=r;
+ const decks={};CARDS={};let n=0;
+ for(const d of D){
+  const mult=1; // every deck is printed once; the everyday decks reshuffle their discards
+  const ags=[];AG[d].forEach((a,i)=>{for(let c=0;c<a.c*mult;c++)ags.push(i)});
+  const rs=[];for(const k in RESPMIX[d])for(let c=0;c<RESPMIX[d][k]*mult;c++)rs.push(k);
+  while(rs.length<ags.length)rs.push('Abstain');
+  shuffle(rs);
+  const fates=[];for(const k in FATES)for(let c=0;c<FATES[k]*mult;c++)fates.push(k);shuffle(fates);
+  decks[d]=ags.map((ai,j)=>{const id='c'+(n++);const c={id,d,ag:AG[d][ai],resp:rs[j]};if(d==='J')c.fate=fates[j%fates.length];CARDS[id]=c;return id});
+ }
+ GRNG=keep;return decks;
+}
+
+// ================= STATE =================
+let S=null;let HUMAN=0; // the seat this browser plays
+function newState(np,seed,names,humans){
+ GRNG=seeded(seed==null?Math.floor(Math.random()*2147483647):seed);
+ const decks=buildDecks();
+ S={np,round:0,players:[],men:{},seats:{P:[],N:[],I:[],R:[],J:[]},rh:null,kal:null,lub:[],shar:[],gulag:[],canal:Array(CANAL_N).fill(null),exile:[],grave:[],maus:[],
+  decks:{},disc:{P:[],N:[],I:[],R:[],J:[]},line:LINE0,deferred:{},over:false,M:null,stats:{arrests:0,deaths:0,skipped:0,meetings:0,burn:0,verdicts:0,toGulag:0,toCanal:0,toShot:0,toShar:0,moves:0,resh:0},firstDraw:0,nkvdMet:false};
+ for(const d of D)S.decks[d]=shuffle(decks[d].slice());
+ S.sdeck=buildStalin();S.sdisc=[];
+ S.decks.N=S.decks.N.slice(0,10*np);
+ castMen().forEach((m,i)=>{const id='m'+i;const pts=m[2].split(' ');S.men[id]={id,home:m[0],sn:m[1],name:m[2],title:m[3],ini:m[4]||pts[0][0]+pts[pts.length-1][0],owner:null,rev:false,nobody:false,medal:0,from:null};
+  if(D.includes(m[0]))S.seats[m[0]].push(id);else if(m[0]==='RH')S.rh=id;else if(m[0]==='K')S.kal=id;else{S[m[0]].push(id);S.men[id].nobody=true;S.men[id].start=true}});
+ {const seen={};for(const k in S.men){const i=S.men[k].ini;if(seen[i])console.warn('duplicate initials',i);seen[i]=1}}
+ for(let p=0;p<np;p++)S.players.push({i:p,name:names?names[p]:PNAMES[p],ai:humans?!humans.includes(p):p!==HUMAN,hand:[]});
+ const ids=shuffle(Object.keys(S.men).filter(id=>!S.men[id].start)); // the starting prisoners belong to nobody
+ for(let p=0;p<np;p++)for(let k=0;k<6;k++){S.men[ids[p*6+k]].owner=p}
+ for(const p of S.players)for(const d of D)for(let k=0;k<3;k++)p.hand.push(S.decks[d].pop());
+ aiSetup();
+}
+const P=i=>S.players[i];
+const man=id=>S.men[id];
+const hand=p=>P(p).hand.map(c=>CARDS[c]);
+function where(id){
+ for(const d of D){const r=S.seats[d].indexOf(id);if(r>=0)return{t:'seat',d,r}}
+ if(S.rh===id)return{t:'rh'};if(S.kal===id)return{t:'kal'};
+ for(const t of ['lub','shar','gulag','exile','grave','maus']){const i=S[t].indexOf(id);if(i>=0)return{t,i}}
+ const ci=S.canal.indexOf(id);if(ci>=0)return{t:'canal',i:ci};
+ return{t:'none'};
+}
+const alive=id=>{const t=where(id).t;return t!=='grave'&&t!=='maus'};
+// Points: alive +1 wherever he is; dead in the Mausoleum 0; dead in the grave −1.
+const ptsOf=id=>{const t=where(id).t;return t==='maus'?0:t==='grave'?-1:1};
+const isFree=id=>['seat','rh','kal','exile'].includes(where(id).t);
+function owned(p){return Object.values(S.men).filter(m=>m.owner===p).map(m=>m.id)}
+function lineDept(){const l=S.lineAt||S.line.ag.line;return l&&l!=='-'&&l!=='*'?l:null} // lineAt: set by a disgrace, which names the man's department
+function locName(id){const w=where(id);
+ if(w.t==='seat')return `${DN[w.d]}, ${RANKN[w.r]} seat`;
+ return{rh:"Stalin's right hand",kal:'Head of State',lub:'the Lubyanka',shar:'the sharashka',gulag:'the Gulag',canal:'the White Sea Canal',exile:'exile',grave:'dead, in the grave',maus:'dead, honoured in the Mausoleum'}[w.t]||'';}
+
+// ================= MOVES =================
+function pull(id){
+ const w=where(id);
+ if(w.t==='seat'){S.seats[w.d].splice(w.r,1);man(id).from=w.d}
+ else if(w.t==='rh'){S.rh=null;man(id).from='RH'}
+ else if(w.t==='kal'){S.kal=null;man(id).from='K'}
+ else if(w.t==='canal')S.canal[w.i]=null;
+ else if(w.t!=='none')S[w.t].splice(w.i,1);
+ return w;
+}
+function kill(id){man(id).died=where(id).t;pull(id);S.grave.push(id);S.stats.deaths++}
+// Killed in service, not by the state: buried with honours in the Mausoleum (five places; the grave once it is full).
+const MAUS_N=5;
+function killHonoured(id){man(id).died=where(id).t;pull(id);const ok=S.maus.length<MAUS_N;(ok?S.maus:S.grave).push(id);S.stats.deaths++;S.stats.mIn=(S.stats.mIn||0)+(ok?1:0);return ok}
+function arrest(id){const m=man(id);if(m.medal>0){m.medal--;return'medal'}pull(id);S.lub.push(id);S.stats.arrests++;m.jailed=1;return'ok'}
+function enter(d,id){if(S.seats[d].length>=SEATS)return false;pull(id);S.seats[d].push(id);return true}
+function toGulag(id){pull(id);S.gulag.push(id);S.stats.gIn=(S.stats.gIn||0)+1}
+function osoArrest(id){const m=man(id);if(m.medal>0){m.medal--;return'medal'}m.jailed=1;toGulag(id);S.stats.arrests++;S.stats.toGulag++;return'ok'}
+const CANAL_N=5; // places on the White Sea Canal; whoever is pushed off the last one dies
+// the cold takes the man held longest in the Gulag (front of the queue) and on the Canal (furthest along)
+function coldVictims(){let c=null;for(let i=CANAL_N-1;i>=0;i--)if(S.canal[i]){c=S.canal[i];break}return[S.gulag[0],c].filter(Boolean)}
+function canalPush(n){for(let k=0;k<n;k++){const last=S.canal[CANAL_N-1];if(last){S.canal[CANAL_N-1]=null;man(last).died='canal';S.grave.push(last);S.stats.deaths++;S.stats.belt=(S.stats.belt||0)+1}for(let i=CANAL_N-1;i>0;i--)S.canal[i]=S.canal[i-1];S.canal[0]=null}}
+// a new prisoner always starts at the first place; the men in front of him shuffle along just far enough to make room
+async function canalWinter(){if(!S.canal.some(Boolean))return;const before=S.grave.length;canalPush(1);const dead=S.grave.slice(before);
+ cap('The work on the Canal never stops: everyone moves one place along.'+(dead.length?` ${dead.map(id=>man(id).sn+' ('+man(id).ini+')').join(', ')} dies at the end.`:''));render();await wait(1500)}
+function toCanal(id){pull(id);S.stats.cIn=(S.stats.cIn||0)+1;let g=S.canal.indexOf(null);if(g<0){canalPush(1);g=0}for(let i=g;i>0;i--)S.canal[i]=S.canal[i-1];S.canal[0]=id}
+const SHAR_N=3;let SHAROUT=[];
+// The sharashka holds three. When a fourth man comes in, the man held longest has finished his project and goes back
+// to Industry's bottom seat (or the emptiest department, if Industry is full), where he can be arrested again.
+function toShar(id){pull(id);if(S.shar.length>=SHAR_N){const ev=S.shar.shift();if(!enter('I',ev)){const d=D.slice().sort((a,b)=>S.seats[a].length-S.seats[b].length)[0];if(!enter(d,ev))S.exile.push(ev)}SHAROUT.push(ev);S.stats.sOut=(S.stats.sOut||0)+1}S.shar.push(id);S.stats.sIn=(S.stats.sIn||0)+1;return true}
+function sharNote(){const l=SHAROUT;SHAROUT=[];return l.map(ev=>{const w=where(ev);return` ${man(ev).sn} (${man(ev).ini}), held longest in the sharashka, finishes his project and goes back to ${w.t==='seat'?(w.d==='I'?"Industry's bottom seat":`the bottom of ${DN[w.d]} (Industry is full)`):'exile'}.`}).join('')}
+const EXILE_N=2; // two places abroad (Trotsky holds one from the start)
+function toExile(id){if(S.exile.length>=EXILE_N)return false;pull(id);S.exile.push(id);return true}
+function moveSeat(id,delta){const w=where(id);if(w.t!=='seat')return;const a=S.seats[w.d];a.splice(w.r,1);const nr=Math.max(0,Math.min(a.length,w.r+delta));a.splice(nr,0,id)}
+function swapIR(id){const w=where(id);if(w.t!=='seat'||w.d!=='R')return false;const o=S.seats.I[w.r];if(!o)return false;S.seats.R[w.r]=o;S.seats.I[w.r]=id;return true}
+// Reshuffle: the chair picks a man, then the man of the same rank in another department he trades places with.
+function partnerCands(id){const w=where(id);if(w.t!=='seat')return[];return D.filter(d=>d!==w.d).map(d=>S.seats[d][w.r]).filter(Boolean)}
+function partnerAt(M,id){if(!M.pd||!id)return null;const w=where(id);if(w.t!=='seat'||w.d===M.pd)return null;return S.seats[M.pd][w.r]||null}
+function partnerOf(M){if(!M||!M.ag)return null;if(M.ag.k==='swap')return swapPartner(M.ag,M.subj);return M.ag.k==='reshuffle'?partnerAt(M,M.subj):null}
+function reshuffle(a,b){const wa=where(a),wb=where(b);if(wa.t!=='seat'||wb.t!=='seat'||wa.r!==wb.r||wa.d===wb.d)return false;S.seats[wa.d][wa.r]=b;S.seats[wb.d][wb.r]=a;return true}
+function favourite(id){const w=where(id);if(w.t!=='seat'||w.r!==0)return false;const old=S.rh;if(old){S.seats[w.d][0]=old}else S.seats[w.d].splice(0,1);S.rh=id;return true}
+// A transfer that passes always does something: into a free seat if there is one,
+// otherwise the man trades places with the target department's bottom man.
+function tradeInto(to,id,done){const w=where(id);const a=S.seats[to];done=done||[];
+ if(w.t==='seat'&&w.d===to){moveSeat(id,9);return{same:true}}
+ if(a.length<SEATS){pull(id);a.push(id);done.push(id);return{moved:true}}
+ if(w.t!=='seat'){return{failed:true}}
+ let k=a.length-1;while(k>0&&done.includes(a[k]))k--; // the man who just arrived is not sent straight back
+ const b=a[k];S.seats[w.d][w.r]=b;a[k]=id;man(id).from=w.d;man(b).from=to;done.push(id);return{swap:b,fromD:w.d,r:w.r,k}}
+function transferMsg(id,to,r){const nm=x=>`${man(x).sn} (${man(x).ini})`;
+ if(r.same)return`${nm(id)} goes to the bottom seat`;
+ if(r.moved)return`${nm(id)} moves to ${DN[to]}`;
+ if(r.swap)return`${nm(id)} moves to ${DN[to]}, trading places with ${r.k<S.seats[to].length-1?'its lowest original man':'its bottom man'} ${nm(r.swap)}, who takes his ${RANKN[r.r]} seat in ${DN[r.fromD]}`;
+ return`${nm(id)} cannot be moved`}
+// A freed prisoner goes to his card's department; if it is full, the chair seats him wherever there is room.
+async function freeInto(M,id,pref,verb){const nm=x=>`${man(x).sn} (${man(x).ini})`;
+ if(enter(pref,id))return`${nm(id)} ${verb} ${DN[pref]}`;
+ const a=S.seats[pref];const bm=a[a.length-1];const w=where(id);
+ if(!bm||!['gulag','shar','lub','canal'].includes(w.t))return`${DN[pref]} is full, so ${nm(id)} stays where he is`;
+ if(w.t==='canal')S.canal[w.i]=bm;else S[w.t][w.i]=bm;a[a.length-1]=id;man(bm).from=pref;
+ const place={gulag:'the Gulag',shar:'the sharashka',lub:'the Lubyanka',canal:'the Canal'}[w.t];
+ return`${DN[pref]} is full, so ${nm(id)} takes its bottom seat and ${nm(bm)} goes to ${place} in his place`}
+function aiFreeDept(p,id,opts){const mine=man(id).owner===p;let best=opts[0],bv=-1e9;
+ for(const d of opts){const tc=topClaim(d);let v=RNG()*0.1+(SEATS-S.seats[d].length)*0.02;if(mine&&tc&&tc.p===p)v+=0.3;if(mine&&!tc)v+=0.2;if(!mine&&tc&&tc.p===p)v-=0.1;if(v>bv){bv=v;best=d}}return best}
+function sentence(id,r){S.stats.verdicts++;if(r<=0){toShar(id);S.stats.toShar++}else if(r===1){toGulag(id);S.stats.toGulag++}else if(r===2){toCanal(id);S.stats.toCanal++}else{kill(id);S.stats.toShot++}}
+function fateDraw(){
+ if(!S.decks.J.length&&S.disc.J.length){S.decks.J=shuffle(S.disc.J);S.disc.J=[]}
+ if(!S.decks.J.length)return{f:['Shot','Gulag','Gulag','Canal','Shot','Sharashka'][rnd(6)],cid:null};
+ const c=S.decks.J.pop();S.disc.J.push(c);return{f:CARDS[c].fate,cid:c};
+}
+function fateFlip(){return fateDraw().f}
+const FRUNG={Sharashka:0,Gulag:1,Canal:2,Shot:3};
+function baseOf(M,a){a=a||M.ag;return a.fateBase?(M.base!=null?M.base:1):(a.base||0)}
+async function showFate(fl,label){if(!fl.cid)return;const el=await placeCard(CARDS[fl.cid],null,label,'fatec',true);await wait(300);el.querySelector('.card').classList.remove('fd');await wait(900)}
+async function proposeFate(M){if(!M.ag||!M.ag.fateBase||M.base!=null)return;const fl=fateDraw();M.base=FRUNG[fl.f];await showFate(fl,'Proposed fate');cap(`The top black card proposes: ${RUNG[M.base]} for everyone in the Lubyanka.`);await wait(700)}
+
+// ================= TARGETS =================
+function areaIds(a){
+ const z=a.z;if(z.none)return null;let ids=[];
+ if(z.seat){const ld=z.seat==='LINE'?(lineDept()||(S.M&&S.M.ag===a&&S.M.nom)||null):z.seat;ids=(ld?[ld]:D).flatMap(d=>z.top?S.seats[d].slice(0,z.top):S.seats[d])}
+ else if(z.anyBut){const ex=z.anyBut==='LINE'?lineDept():z.anyBut;if(z.anyBut==='LINE'&&!ex)return[];ids=D.filter(d=>d!==ex).flatMap(d=>S.seats[d])}
+ else if(z.low)ids=D.flatMap(d=>S.seats[d].slice(4));
+ else if(z.anySeat)ids=D.flatMap(d=>S.seats[d]);
+ else if(z.polit)ids=D.map(d=>S.seats[d][0]).filter(Boolean).concat(S.rh?[S.rh]:[]);
+ else if(z.heads)ids=D.map(d=>S.seats[d][0]).filter(Boolean);
+ else if(z.pris)ids=z.pris.flatMap(t=>t==='canal'?S.canal.filter(Boolean):S[t]);
+ else if(z.lubLine){const ld=lineDept();ids=S.lub.filter(id=>!ld||man(id).from===ld)}
+ else if(z.exile)ids=S.exile.slice();
+ else if(z.dead)ids=S.grave.filter(id=>man(id).died!=='exile'&&S.maus.length<MAUS_N).concat(S.maus); // the Short Course: honour from the grave, or erase from the Mausoleum; men killed in exile stay traitors
+ else if(z.fixed){const f=fixedSubj(z.fixed);ids=f?[f]:[]}
+ return ids.filter(Boolean).filter(id=>canTake(a,id));
+}
+// A man the agenda could not actually change is never a valid subject: no promoting a head, no demoting the bottom man.
+function canTake(a,id){const w=where(id);if(a.k==='medal'&&man(id).medal)return false; // one Order of Lenin per man
+ if(a.k==='swap')return !!swapPartner(a,id);if(a.k==='vacancy'){if(w.t!=='seat')return false;const o=D.filter(d=>d!==w.d).map(d=>S.seats[d].length);return S.seats[w.d].length>=Math.min(...o)+2}if(a.k==='reshuffle')return w.t==='seat'&&partnerCands(id).length>0;if(w.t!=='seat')return true;if(a.k==='promote')return w.r>0;if(a.k==='demote'||a.k==='bottom')return w.r<S.seats[w.d].length-1;return true}
+function fixedSubj(f,k=0){if(f==='headR')return S.seats.R[k]||null;if(f==='headN')return S.seats.N[k]||null;if(f==='frontGulag')return S.gulag[k]||null;if(f==='bottomI'||f==='bottomR'||f==='bottomN'){const a=S.seats[f.slice(-1)];return a[a.length-1-k]||null}return null}
+function nextOf(id,dir){const w=where(id);
+ if(w.t==='seat')return S.seats[w.d][w.r+dir]||null;
+ if(['lub','gulag','shar','exile'].includes(w.t))return S[w.t][w.i+dir]||null;
+ if(w.t==='canal'){for(let i=w.i+dir;i>=0&&i<CANAL_N;i+=dir)if(S.canal[i])return S.canal[i];return null}
+ return null}
+function neighbours(id){return[nextOf(id,-1),nextOf(id,1)].filter(Boolean)}
+function deferActive(M){return !!M.sDefer||(!!M.defer&&!M.plays.some(x=>x.resp==='Acclaim'))}
+function samePlace(M){const z=M.ag.z;if(!M.subj||z.polit||z.heads||z.exile||z.anySeat||z.anyBut)return null;const w=where(M.subj);return w.t==='seat'?{t:'seat',d:w.d}:{t:w.t}}
+function placeName(pl){return pl.t==='seat'?DN[pl.d]:{lub:'the Lubyanka',gulag:'the Gulag',canal:'the Canal',shar:'the sharashka'}[pl.t]||''}
+function nameable(M){const ids=areaIds(M.ag)||[];const pl=samePlace(M);return ids.filter(i=>{if(M.named.includes(i)||i===M.subj)return false;if(M.to&&where(i).d===M.to)return false;if(M.ag.k==='vacancy'&&M.to&&S.seats[where(i).d].length<S.seats[M.to].length+2)return false;if(!pl)return true;const w=where(i);return w.t===pl.t&&(pl.t!=='seat'||w.d===pl.d)})}
+
+// ================= AI =================
+// Each computer player has a temperament, holds grudges, reads the table (who defends whom gives away who owns whom),
+// gangs up on whoever is surviving best, and sometimes bluffs. Its memory lives in S and is updated from what the whole
+// table saw, so every browser in an online game agrees on it; only the choices themselves use the private dice (RNG).
+const PERS={
+ zealot:{lab:'the zealot',foe:0.8,vind:0.35,opp:0.3,bluff:0.1,heart:0.7,bold:1.2,caut:0.4,temp:0.05,blue:0.35},
+ survivor:{lab:'the survivor',foe:0.55,vind:0.25,opp:0.25,bluff:0.5,heart:0.3,bold:0.7,caut:1.3,temp:0.03,blue:-0.15},
+ schemer:{lab:'the schemer',foe:0.7,vind:0.5,opp:0.6,bluff:0.9,heart:0.15,bold:1.0,caut:1.0,temp:0.06,blue:0},
+ avenger:{lab:'the avenger',foe:0.7,vind:1.1,opp:0.3,bluff:0.2,heart:0.6,bold:1.1,caut:0.6,temp:0.05,blue:0},
+ opportunist:{lab:'the opportunist',foe:0.7,vind:0.3,opp:1.1,bluff:0.4,heart:0.4,bold:1.2,caut:0.7,temp:0.08,blue:0.15},
+};
+function aiSetup(){
+ const np=S.np;S.ai={g:[...Array(np)].map(()=>Array(np).fill(0)),s:{}};
+ const ks=shuffle(Object.keys(PERS));
+ S.players.forEach((p,i)=>{const k=ks[i%ks.length],b=PERS[k],t={kind:k,lab:b.lab};for(const x in b)if(x!=='lab')t[x]=+(b[x]*(0.85+0.3*GRNG())).toFixed(3);p.pers=t});
+}
+let AIC=null,FORCEW=0; // AIC: per-decision cache of what the table can see; FORCEW: value cards as if you owned everyone
+function aiCtx(){if(AIC)return AIC;const np=S.np,rev=Array(np).fill(0),ptsRev=Array(np).fill(0);let U=0,uPts=0;
+ for(const id in S.men){const m=S.men[id],pt=ptsOf(id);if(m.owner!=null&&m.rev){rev[m.owner]++;ptsRev[m.owner]+=pt}else if(!m.nobody){U++;uPts+=pt}}
+ const fr=U?uPts/U:0,str=rev.map((r,q)=>ptsRev[q]+(6-r)*fr); // points as the table can see them: alive +1, dead −1
+ AIC={rev,U,str,mean:str.reduce((a,b)=>a+b,0)/np,lead:{}};return AIC}
+// how far ahead q is, as p sees it: men still free, counting the hidden ones at the table's average
+function leadGap(p,q){const c=aiCtx();let s=0,n=0;for(let r=0;r<S.np;r++)if(r!==p){s+=c.str[r];n++}return c.str[q]-(n?s/n:0)}
+function grudge(p,q){return Math.max(-1.5,Math.min(2.5,S.ai.g[p][q]))}
+// how much p wants q's men hurt
+function foe(p,q){const t=P(p).pers;return Math.max(0.15,t.foe+0.25*t.vind*grudge(p,q)+0.2*t.opp*leadGap(p,q))}
+// who p thinks owns an unrevealed man: the hidden men each player still has, tilted by how they have voted
+function ownGuess(p,id){const c=aiCtx(),np=S.np,pool=c.U-(6-c.rev[p]);if(pool<=0)return Array(np).fill(0);
+ const sv=S.ai.s[id],w=Array(np).fill(0);let tot=0,pr=0;
+ for(let q=0;q<np;q++){if(q===p)continue;const a=(6-c.rev[q])/pool;pr+=a;w[q]=a*(sv?Math.exp(1.4*sv[q]):1);tot+=w[q]}
+ tot+=Math.max(0,1-pr);return w.map(x=>x/(tot||1))}
+function ownP(p,q,id){const m=man(id);if(m.nobody||m.owner===p&&q!==p)return 0;if(m.rev&&m.owner!=null)return m.owner===q?1:0;if(q===p)return m.owner===p?1:0;return ownGuess(p,id)[q]}
+function wt(p,id){if(FORCEW)return 1;const m=man(id);if(m.owner===p)return 1;if(m.nobody)return 0;if(m.rev&&m.owner!=null)return -foe(p,m.owner);
+ const g=ownGuess(p,id);let v=0;for(let q=0;q<S.np;q++)if(q!==p&&g[q])v-=g[q]*foe(p,q);return 0.7*v}
+function soft(o,T){if(!o.length)return null;if(o.length<2)return o[0];const mx=Math.max(...o.map(x=>x.v));let s=0;const w=o.map(x=>{const e=Math.exp((x.v-mx)/Math.max(0.005,T));s+=e;return e});let r=RNG()*s;for(let i=0;i<o.length;i++){r-=w[i];if(r<=0)return o[i]}return o[o.length-1]}
+// what an agenda would do to each man it names, from his owner's side (+ helps, − hurts)
+const READK=['arrest','shoot','accident','history','rehab','assassin','medal','promote','demote','bottom','exileOut','draft','sharBack','amnesty','feed','toShar','toGulag','oso','canalBack','verdict','review','transferI'];
+function stakes(M){const a=M.ag;if(!a||M.fizzle||!READK.includes(a.k)||a.x==='harsh')return[];const L=fullList(M,M.subj);FORCEW=1;const r=L.filter(Boolean).map(id=>({id,e:val(0,a.k,[id],a.n||0,a.base||0)}));FORCEW=0;return r.filter(x=>Math.abs(x.e)>=0.05)}
+// After every vote the whole table learns something: a chair who names a man to be hurt is unlikely to own him,
+// and a man's defenders probably do. Owners also remember who came after their men.
+function aiObserve(M){AIC=null;const st=stakes(M);if(!st.length)return;
+ const out=deferActive(M)?'def':tally(M).fail?'fail':'pass',k=out==='pass'?1:0.6;
+ for(const{id,e}of st){const mag=Math.min(1,Math.abs(e)),harm=e<0,m=man(id);
+  const votes=M.plays.filter(x=>x.p!=='S').map(x=>({q:x.p,v:x.resp==='Defer'?-1:VOICE[x.resp]||0})).filter(x=>x.v);
+  if(!m.rev&&!m.nobody){const s=S.ai.s[id]||(S.ai.s[id]=Array(S.np).fill(0));
+   s[M.lead]+=(harm?-1.2:0.8)*mag;
+   for(const{q,v}of votes)s[q]+=(harm?(v>0?-0.45:0.8):(v>0?0.35:-0.45))*mag;
+   for(let q=0;q<S.np;q++)s[q]=+Math.max(-3,Math.min(3,s[q])).toFixed(4)}
+  const o=m.owner;if(o==null)continue;const G=S.ai.g[o];
+  if(M.lead!==o)G[M.lead]+=(harm?1:-0.5)*mag*k;
+  for(const{q,v}of votes)if(q!==o)G[q]+=(harm?(v>0?0.4:-0.35):(v>0?-0.2:0.25))*mag*k;
+  for(let q=0;q<S.np;q++)G[q]=+G[q].toFixed(4)}
+}
+function aiBureau(p){const t=P(p).pers,ev=S.shar.length>=SHAR_N?S.shar[0]:null,evv=ev?-wt(p,ev)*0.35:0; // pushing an enemy's man out of the sharashka is a bonus
+ const o=[{id:null,v:0.02}];
+ S.gulag.forEach((id,i)=>{const m=man(id);let v=wt(p,id)*0.5*(i===0?1.4:1)+evv;if(m.owner===p&&!m.rev)v-=0.05*t.caut;o.push({id,v})}); // the front of the queue is next for the cold
+ return soft(o,t.temp).id}
+function bureauObserve(ch,id,ev){AIC=null;const m=man(id);
+ if(!m.rev&&!m.nobody){const s=S.ai.s[id]||(S.ai.s[id]=Array(S.np).fill(0));s[ch]=+Math.min(3,s[ch]+0.8).toFixed(4)}
+ if(m.owner!=null&&m.owner!==ch)S.ai.g[m.owner][ch]=+(S.ai.g[m.owner][ch]-0.5).toFixed(4);
+ if(ev){const o=man(ev).owner;if(o!=null&&o!==ch)S.ai.g[o][ch]=+(S.ai.g[o][ch]+0.6).toFixed(4)}}
+function aiReadHands(){AIC=null;
+ for(const q of S.players){const c={};D.forEach(d=>c[d]=0);q.hand.forEach(x=>c[CARDS[x].d]++);const mean=q.hand.length/D.length;
+  for(const d of D){const ex=c[d]-mean;if(ex<1.5)continue;const k=+(0.12*(ex-0.5)*(d==='N'?0.5:1)).toFixed(4); // blue is also the clock, so it says less
+   for(const id of S.seats[d]){const m=man(id);if(m.rev||m.nobody)continue;const sv=S.ai.s[id]||(S.ai.s[id]=Array(S.np).fill(0));sv[q.i]=+Math.min(3,sv[q.i]+k).toFixed(4)}}}
+}
+const GLINES={hurt:['You will pay for this, {x}.','I will remember this, {x}.','{x}, you have made an enemy.'],
+ saved:['Thank you, {x}. I owe you.','{x}, I will not forget that.'],gloat:['The Party is cleaner today.','One less wrecker.','Justice is swift.'],
+ plea:['Comrades, have mercy.','We are all loyal here, surely.','Think before you vote, comrades.'],cold:['Another one frozen.','The camps take another.']};
+const CHATTY={zealot:0.5,avenger:0.7,opportunist:0.5,schemer:0.35,survivor:0.3};
+function gsay(p,k,x){if(!S||!isComp(p)||(TT.online()&&!NET.host))return;const ph=S.round+':'+(S.M?S.M.d:'x');if(TT.said[p]===ph)return;if(RNG()>(CHATTY[P(p).pers.kind]||0.4))return;TT.said[p]=ph;
+ const L=GLINES[k];let t=L[Math.floor(Math.random()*L.length)];const nm=x==null?'':x===HUMAN&&P(x).name==='You'?'comrade':P(x).name;t=t.split('{x}').join(nm);TT.post({p,text:t.charAt(0).toUpperCase()+t.slice(1)})}
+function aiChatter(M){if(!M||!M.ag)return;const out=deferActive(M)?'def':tally(M).fail?'fail':'pass';
+ for(const{id,e}of stakes(M)){const m=man(id);if(!m.rev||m.owner==null||e>-0.3)continue;
+  if(out==='pass'&&M.lead!==m.owner)gsay(m.owner,'hurt',M.lead);
+  if(out!=='pass'){const sav=M.plays.find(x=>x.p!=='S'&&x.p!==m.owner&&(x.resp==='Doubt'||x.resp==='Defer'));if(sav)gsay(m.owner,'saved',sav.p)}
+  if(out==='pass'&&P(M.lead)&&P(M.lead).pers.kind==='zealot')gsay(M.lead,'gloat')}}
+function aiRound(){{let lo=null,g=-1.5;for(const p of S.players){const x=leadGap(p.i,p.i);if(isComp(p.i)&&x<g){g=x;lo=p.i}}if(lo!=null)gsay(lo,'plea')} // whoever is losing worst begs
+ for(const G of S.ai.g)for(let q=0;q<G.length;q++)G[q]=+(G[q]*0.75).toFixed(4);for(const id in S.ai.s)S.ai.s[id]=S.ai.s[id].map(x=>+(x*0.95).toFixed(4));AIC=null}
+// The voices still to come, as p sees them: everyone after him who holds a card of this colour, then Stalin.
+function voiceDist(p,M){
+ const st=stakes(M);let dist=[1],off=0;
+ const add=(a,b)=>{const n=Array(dist.length+2).fill(0);dist.forEach((x,i)=>{n[i]+=x*b;n[i+1]+=x*(1-a-b);n[i+2]+=x*a});dist=n;off++};
+ const ord=M.order||[];const i0=ord.indexOf(p);
+ for(const q of (i0<0?[]:ord.slice(i0+1))){if(q===p||!hand(q).some(c=>c.d===M.d))continue;
+  let sg=0;for(const{id,e}of st)sg+=e*ownP(p,q,id);
+  let a=Math.max(0.05,Math.min(0.9,0.42+0.5*sg)),b=Math.max(0.05,Math.min(0.9,0.3-0.5*sg));if(a+b>0.95){const z=0.95/(a+b);a*=z;b*=z}add(a,b)}
+ if(M.scard&&!M.sRevealed){const peek=S.rh&&man(S.rh).owner===p&&man(S.rh).rev;
+  if(peek){const v=VOICE[CARDS[M.scard].resp]||0;add(v>0?1:0,v<0?1:0)}else add(0.5,0.19)}
+ return{dist,off}}
+function pPass(p,M,x){const{dist,off}=voiceDist(p,M);const n=tally(M).net+x;let s=0;dist.forEach((w,i)=>{if(n+i-off>=0)s+=w});return s}
+const KEEP={Support:0.03,Doubt:0.04,Acclaim:0.06,Defer:0.07,Amend:0.05,Either:0.06,Abstain:0};
+function leadVal(p,cid){const c=aiCtx(),k=p+'|'+cid;if(k in c.lead)return c.lead[k];const a=CARDS[cid].ag,M={ag:a,named:[],subj:null,d:CARDS[cid].d};
+ let b=a.z.none?0.01:-0.02;if(!a.z.none)for(const s of areaIds(a))b=Math.max(b,agVal(p,M,s,0));return c.lead[k]=b}
+function val(p,k,ids,amt,rung){
+ let v=0;
+ for(const id of ids){if(!id)continue;const w=wt(p,id),m=man(id);
+  switch(k){
+  case'arrest':v-=w*(m.medal?0.05:0.8);break;
+  case'shoot':v-=w;break;
+  case'accident':v-=w*0.6;break; // dead, but honoured: he costs his owner 1 point, not 2
+  case'history':v+=w*(where(id).t==='maus'?-0.5:0.5);break;
+  case'assassin':v-=w;break;
+  case'expose':if(m.owner===p&&!m.rev)v-=0.35;else if(!m.rev&&!m.nobody)v+=0.12;break;
+  case'medal':v+=w*(m.medal?0:0.45);break;
+  case'promote':v+=w*0.12*amt;break;
+  case'demote':v-=w*0.12*amt;break;
+  case'bottom':v-=w*0.3;break;
+  case'exileOut':v+=w*0.5;break;
+  case'draft':case'amnesty':case'rehab':v+=w*0.7;break;
+  case'sharBack':v-=w*0.25;break; // back out of safety, where he can be arrested again
+  case'feed':v-=w*0.6;break;
+  case'toShar':v+=w*0.5+(S.shar.length>=SHAR_N?-wt(p,S.shar[0])*0.35:0);break;
+  case'toGulag':v+=w*-0.1+0.04;break;
+  case'oso':v-=w*(m.medal?0.05:0.6);break;
+  case'canalBack':v+=w*0.45;break;
+  case'transferI':v-=w*0.1;break;
+  case'transferTo':v+=w*(topClaimOf(amt)?-0.05:0.25);break;
+  case'favourite':v+=w*0.2;break;
+  case'verdict':case'mass':v+=w*[0.3,-0.1,-0.75,-1][Math.max(0,Math.min(3,rung))]+(rung===1?0.04:0);break;
+  case'review':v-=w*0.45;break;
+  case'troika':v+=w*-0.1+0.04;break;
+  }}
+ if(k==='push'){S.canal.forEach((id,i)=>{if(id){const w=wt(p,id);v-=w*(i>=CANAL_N-amt?1:0.1)}})}
+ return v;
+}
+function agList(M,subj){
+ const a=M.ag;
+ if(a.k==='mass'||a.k==='review'||a.k==='troika')return S.lub.slice();
+ return subj?[subj]:[];
+}
+function plusList(M,subj){ // what one more supporting voice would add
+ const a=M.ag,l=agList(M,subj);
+ if(a.x==='next'&&l.length){const n=nextOf(l[l.length-1],1);if(n)return l.concat([n])}
+ if(a.x==='up'&&l.length){const n=nextOf(l[l.length-1],-1);if(n)return l.concat([n])}
+ return l;
+}
+// How good the seating is for p: who chairs each department, own heads not yet revealed, and who sits where the line points.
+function boardScore(p){let v=0;for(const d of D){const t=topClaim(d);if(t)v+=t.p===p?0.35:-0.05;const h=S.seats[d][0];if(h&&man(h).owner===p&&!man(h).rev)v+=0.15}
+ const ld=lineDept();if(ld)for(const id of S.seats[ld])v-=0.3*wt(p,id);return v}
+function simSeats(p,fn){const save={};for(const d of D)save[d]=S.seats[d].slice();const b0=boardScore(p);fn();const b1=boardScore(p);for(const d of D)S.seats[d]=save[d];return b1-b0}
+function moveVal(p,id,to){const w=where(id);if(!to||w.t!=='seat')return 0;return simSeats(p,()=>{const a=S.seats[to];
+ if(w.d===to){a.splice(w.r,1);a.push(id)}else if(a.length<SEATS){S.seats[w.d].splice(w.r,1);a.push(id)}else{const b=a[a.length-1];S.seats[w.d][w.r]=b;a[a.length-1]=id}})}
+function reshVal(p,a,b){const wa=where(a),wb=where(b);return simSeats(p,()=>{S.seats[wa.d][wa.r]=b;S.seats[wb.d][wb.r]=a})}
+const MOVEK=['transferTo','transferI','vacancy','cadres'];
+function destOpts(a,id){const w=where(id);if(w.t!=='seat')return[];const o=D.filter(d=>d!==w.d);if(a.k==='cadres')return o;const m=Math.min(...o.map(d=>S.seats[d].length));if(S.seats[w.d].length<m+2)return[];return o.filter(d=>S.seats[d].length===m)}
+function bestDest(p,M,id){let b=null,bv=-1e9;for(const d of destOpts(M.ag,id)){const v=moveVal(p,id,d)+RNG()*0.02;if(v>bv){bv=v;b=d}}return b}
+function mvDest(M,subj,p){const a=M.ag;if(a.k==='transferTo')return a.to==='LINE'?lineDept():a.to;if(a.k==='transferI')return'I';return M.to||(subj?bestDest(p,M,subj):null)}
+async function pickDest(p,M){
+ if(!M.ag||!['vacancy','cadres'].includes(M.ag.k)||!M.subj||M.fizzle)return;
+ const opts=destOpts(M.ag,M.subj);if(M.to&&opts.includes(M.to))return;if(!opts.length){M.fizzle=true;return}
+ if(opts.length===1){M.to=opts[0];return}
+ M.to=await decide(p,()=>{cap(`Agenda: “${M.ag.t}”`,`Choose where ${man(M.subj).name} (${man(M.subj).ini}) goes.`);return ask('dept',{opts,id:M.subj,ai:()=>bestDest(HUMAN,M,M.subj)})},()=>bestDest(p,M,M.subj),`Waiting for ${P(p).name}…`)}
+function agVal(p,M,subj){
+ const a=M.ag;
+ if(a.k==='swap'){const b=swapPartner(a,subj);return b?reshVal(p,subj,b):0}
+ if(a.k==='reshuffle'){if(!subj)return 0;const b=partnerAt(M,subj);if(b)return reshVal(p,subj,b);if(M.pd)return 0;const c=partnerCands(subj);return c.length?Math.max(...c.map(x=>reshVal(p,subj,x))):0}
+ if(MOVEK.includes(a.k)){if(!subj)return 0;const to=mvDest(M,subj,p);if(!to)return 0;return fullList(M,subj).reduce((t,id)=>t+moveVal(p,id,to),0)}
+ if(a.x==='harsh')return val(p,a.k,agList(M,subj),0,baseOf(M,a));
+ return val(p,a.k,fullList(M,subj),a.n||0,a.base||0);
+}
+function lineVal(p,ld){if(!ld||ld==='-')return 0;let v=0;for(const id of S.seats[ld])v-=wt(p,id)*0.12;return v}
+function aiLead(p,d){
+ let best=null;const all=[];
+ for(const cid of P(p).hand){const c=CARDS[cid];if(c.d!==d)continue;const a=c.ag;const M={ag:a,named:[],subj:null};
+  let opts=a.z.none?[null]:areaIds(a);
+  if(!opts.length){all.push({cid,subj:null,v:-0.02});continue}
+  for(const s of opts){let v=agVal(p,M,s,a.x==='harsh'?1:0)+(a.line?lineVal(p,a.line==='*'?(s&&where(s).t==='seat'?where(s).d:null):a.line):0);if(a.k==='none')v=0.01;
+   if(s){const m=man(s);if(m.owner===p&&!m.rev&&v>0)v-=0.05*P(p).pers.caut*Math.min(1,v)} // naming your own man for a favour gives him away
+   all.push({cid,subj:s,v})}
+ }
+ return soft(all,P(p).pers.temp)||best;
+}
+function respUtil(p,M,resp,cid){
+ const t=P(p).pers,h=t.heart;
+ const keep=(S.finalRound?0.3:1)*(KEEP[resp]||0)*(0.5+(1-h))+(cid&&topClaimOf(M.d)&&topClaimOf(M.d).p===p?0.25*Math.max(0,leadVal(p,cid)):0);
+ return voteUtil(p,M,resp)-keep;
+}
+function voteUtil(p,M,resp){
+ const t=P(p).pers,h=t.heart;
+ const acc=M.plays.some(x=>x.resp==='Acclaim');if(resp==='Defer'&&acc)return 0;if(deferActive(M)&&resp!=='Defer'&&resp!=='Acclaim')return 0;
+ if(resp==='Either')return Math.max(voteUtil(p,M,'Support'),voteUtil(p,M,'Doubt'))+0.01;
+ if(resp==='Amend')return amendGain(p,M);
+ const v0=M.fizzle?0:agVal(p,M,M.subj);if(resp==='Abstain'||!v0)return resp==='Acclaim'?-0.02:0;
+ const p0=pPass(p,M,0);
+ const vote=x=>v0*(h*(x>0?0.5:-0.6)+(1-h)*1.2*(pPass(p,M,x)-p0));
+ let u;
+ if(resp==='Support')u=vote(1);
+ else if(resp==='Doubt')u=vote(-1);
+ else if(resp==='Acclaim')u=deferActive(M)?(v0>0?0.9*v0:0.5*v0):vote(1)-0.02;
+ else if(resp==='Defer')u=-v0*(h*(tally(M).net>=1?0.7:0.4)+(1-h)*0.9*p0);
+ // a man's defender gives him away; voting against your own man, when it passes anyway, hides him
+ const x=resp==='Doubt'||resp==='Defer'?-1:1;
+ for(const{id,e}of stakes(M)){const m=man(id);if(m.owner!==p||m.rev)continue;const mag=Math.min(1,Math.abs(e));
+  if(e<0?x<0:x>0)u-=0.05*t.caut*mag;else u+=0.06*t.bluff*mag*(1-Math.abs(pPass(p,M,x)-p0)*3)}
+ return u;
+}
+function nudgeable(M){return !M.subj&&!!M.ag&&['mass','troika','push'].includes(M.ag.k)}
+function nudgeVal(p,M,dir){const a=M.ag,T=tally(M),nd=(M.nudge||0)+dir;
+ if(a.k==='push')return val(p,'push',[],Math.max(0,(a.n||0)+T.extra+nd),0);
+ const base=a.k==='troika'?1:baseOf(M)+T.extra-T.soft+(M.nudge||0);return val(p,'mass',S.lub.slice(),0,Math.max(0,Math.min(3,base+nd)))}
+function aiDir(p,M){return nudgeVal(p,M,1)>=nudgeVal(p,M,-1)?1:-1}
+function amendSlots(M){if(!M.ag||M.fizzle||deferActive(M)||!M.subj)return[];if(M.ag.z.fixed)return fixedSubj(M.ag.z.fixed,(M.shift||0)+1)?[M.subj]:[];return[M.subj,...(M.ag.x==='pick'?M.named:[])]}
+function amendOpts(M,old){if(M.ag.z.fixed){const n=fixedSubj(M.ag.z.fixed,(M.shift||0)+1);return n&&canTake(M.ag,n)?[n]:[]}const ids=areaIds(M.ag)||[];const cur=amendSlots(M);const pl=M.ag.x==='pick'&&cur.length>1?samePlace(M):null;
+ return ids.filter(i=>!cur.includes(i)&&canTake(M.ag,i)&&(!pl||(()=>{const w=where(i);return w.t===pl.t&&(pl.t!=='seat'||w.d===pl.d)})()))}
+function withSwap(M,old,nw,fn){const sv=M.subj,sn=M.named.slice();if(M.subj===old)M.subj=nw;else M.named=M.named.map(x=>x===old?nw:x);const r=fn();M.subj=sv;M.named=sn;return r}
+function aiAmendPick(p,M){const sl=amendSlots(M);if(!sl.length)return null;const v0=agVal(p,M,M.subj);let b=null,bv=0.01;for(const o of sl)for(const n of amendOpts(M,o)){const v=withSwap(M,o,n,()=>agVal(p,M,M.subj))-v0;if(v>bv){bv=v;b=[o,n]}}return b?{o:b[0],n:b[1],g:bv}:null}
+function amendGain(p,M){const r=aiAmendPick(p,M);return r?r.g:-0.01}
+function aiRespond(p,M){
+ const o=[];
+ for(const cid of P(p).hand){const c=CARDS[cid];if(c.d!==M.d)continue;o.push({cid,v:respUtil(p,M,c.resp,cid)})}
+ const b=soft(o,P(p).pers.temp*0.6);return b&&b.cid;
+}
+function aiAmend(p,M){let b=null,bv=-1e9;for(const n of neighbours(M.subj)){if(M.named.includes(n)||!canTake(M.ag,n)||(M.ag.k==='reshuffle'&&!partnerAt(M,n)))continue;const v=agVal(p,M,n,0);if(v>bv){bv=v;b=n}}return b}
+function aiName(p,M,opts){let b=null,bv=-1e9;for(const id of opts){const v=(MOVEK.includes(M.ag.k)?moveVal(p,id,mvDest(M,M.subj,p)):val(p,M.ag.k,[id],M.ag.n||0,M.ag.base||0))+RNG()*0.02;if(v>bv){bv=v;b=id}}return bv>-0.05?b:null}
+function aiCorridor(p){
+ const cand=[];
+ for(const d of D){const top=topClaim(d);const lim=top?top.r:99;
+  S.seats[d].forEach((id,r)=>{const m=man(id);if(m.owner===p&&!m.rev&&r<lim){const n=P(p).hand.filter(c=>CARDS[c].d===d).length;cand.push({id,score:(7-r)*0.05+n*0.08+(top?0:0.1)})}})}
+ if(!cand.length)return null;
+ cand.sort((a,b)=>b.score-a.score);
+ const pr=(0.22+0.07*S.round+cand[0].score*0.3)*P(p).pers.bold;
+ return RNG()<pr?cand[0].id:null;
+}
+function aiReopen(p,d,dfr){const dc=CARDS[dfr.cid];const tmp={ag:dc.ag,named:[],subj:null,d};const ids=dc.ag.z.none?null:areaIds(dc.ag);
+ let vOld;if(ids&&!ids.length)vOld=-0.05;else{const s0=ids?(ids.includes(dfr.subj)?dfr.subj:bestSubj(p,tmp,ids)):null;vOld=agVal(p,tmp,s0,0)}
+ const b=aiLead(p,d);if(!b||vOld>=b.v)return{reopen:true};return{reopen:false,cid:b.cid,subj:b.subj}}
+function aiReveal(p,opts){const t=P(p).pers;const o=opts.map(id=>{const w=where(id);return{id,v:(t.bold-1)*(4-(w.t==='seat'?w.r:4))*0.1}});return soft(o,0.08).id} // the bold claim a chair, the careful show a nobody
+// Where a computer player wants its next card: wherever it has the most at stake, with diminishing returns, so hands
+// come out lopsided (5-4-3-2-1) and shift as men move. A colour it has no stake in can drop to nothing.
+const LEAN={zealot:'N',avenger:'J',schemer:'P'};
+function deckNeed(p){
+ const t=P(p).pers,need={};D.forEach(d=>need[d]=0);
+ for(const id in S.men){const m=S.men[id],w=where(id);
+  if(w.t==='seat'){
+   if(m.owner===p)need[w.d]+=(m.rev?1:0.6)*(t.kind==='survivor'?1.5:1); // defend my men where they sit
+   else{const h=-wt(p,id);if(h>0)need[w.d]+=0.35*h*(t.kind==='opportunist'?1.5:1)} // go after the men I want hurt
+  }else if(m.owner===p){
+   if(w.t==='lub')need.J+=0.8; // my man faces trial
+   else if(w.t==='gulag'){need.R+=0.25;need.J+=0.25;need.P+=0.2;need.I+=0.2} // the ways out of the Gulag, and the cards that make it worse
+   else if(w.t==='canal')need.J+=0.3;
+  }
+ }
+ for(const d of D){const tc=topClaimOf(d);if(tc&&tc.p===p)need[d]+=1.2} // I chair it: choice of agendas
+ if(LEAN[t.kind])need[LEAN[t.kind]]+=0.6;
+ need.N+=t.blue+0.5*leadGap(p,p); // whoever is ahead wants the blue clock run down
+ return need}
+function aiDeck(p){
+ const cnt={};D.forEach(d=>cnt[d]=0);P(p).hand.forEach(c=>cnt[CARDS[c].d]++);
+ const ok=D.filter(d=>canDraw(d));if(!ok.length)return null;
+ const need=deckNeed(p),t=P(p).pers;
+ if(RNG()<0.12*t.bluff){const mine=new Set(owned(p).map(id=>where(id)).filter(w=>w.t==='seat').map(w=>w.d));
+  const dec=ok.filter(d=>d!=='N'&&!mine.has(d)&&!(topClaimOf(d)&&topClaimOf(d).p===p));
+  if(dec.length){return dec.sort((a,b)=>cnt[b]-cnt[a])[0]}} // pile onto a colour he has no men in
+ const o=ok.map(d=>({d,v:Math.max(0.05,1+need[d])/Math.pow(1+cnt[d],1.15)}));
+ return soft(o,0.12).d;
+}
+function aiFirst(p){const o=S.players.filter(q=>q.i!==p).map(q=>({i:q.i,v:-grudge(p,q.i)*0.3}));return soft(o,0.1).i} // a friend draws first
+
+// ================= HUMAN INPUT =================
+let PEND=null,SEL=null;
+function ask(kind,o){
+ return new Promise(res=>{
+  PEND=Object.assign({kind,res:v=>{PEND=null;SEL=null;hidePv();render();res(v)}},o||{});
+  const me=PEND;if(window.__auto)setTimeout(()=>{if(PEND===me)PEND.res(autoAns(kind,o||{}))},0);
+  render();
+ });
+}
+function autoAns(kind,o){
+ if(kind==='lead'){if(o.reopen){const r=aiReopen(HUMAN,o.d,S.deferred[o.d]);return r.reopen?'REOPEN':r.cid}const b=aiLead(HUMAN,o.d);return b?b.cid:o.cids[0]}
+ if(kind==='resp')return aiRespond(HUMAN,S.M)||o.cids[0];
+ if(kind==='give')return o.cids.slice().sort((a,b)=>cardWorth(HUMAN,a)-cardWorth(HUMAN,b))[0];
+ if(kind==='man')return o.ai?o.ai():o.ids[0];
+ if(kind==='corridor')return aiCorridor(HUMAN);
+ if(kind==='reveal')return aiReveal(HUMAN,o.ids);
+ if(kind==='deck')return aiDeck(HUMAN);
+ if(kind==='player')return aiFirst(HUMAN);
+ if(kind==='dir')return voteUtil(HUMAN,S.M,'Support')>=voteUtil(HUMAN,S.M,'Doubt')?1:-1;
+ if(kind==='dept')return o.ai?o.ai():aiFreeDept(HUMAN,o.id,o.opts);
+}
+
+// ================= TABLE TALK: public chat, and trades struck in it =================
+// Chat and trade offers live outside the game's lockstep (Firebase in an online room, memory otherwise).
+// An agreed trade is carried out at the next meeting (or before the draw): each side then picks, face down,
+// which cards of the promised colours to hand over, so a promised Support can turn out to be a Doubt.
+const TT={msgs:[],trades:{},unread:0,open:false,form:null,seq:0,answering:{},cool:{},thought:{},said:{},
+ key(){return Date.now().toString(36)+(TT.seq++).toString(36)+Math.floor(Math.random()*46656).toString(36)},
+ online(){return !!(NET&&ONL.code)},
+ reset(){TT.msgs=[];TT.trades={};TT.unread=0;TT.form=null;TT.answering={};TT.cool={};TT.thought={};TT.said={};renderChat()},
+ post(m){m.ts=Date.now();if(TT.online())ONL.B.set(ONL.R('chat/'+TT.key()),m);else TT.got(m)},
+ note(text){TT.got({p:-1,text,ts:Date.now()})}, // this browser only
+ got(m){if(!m)return;TT.msgs.push(m);if(TT.msgs.length>300)TT.msgs.shift();if(!TT.open&&m.p!==HUMAN)TT.unread++;renderChat()},
+ putTrade(t){if(TT.online())ONL.B.set(ONL.R('trades/'+t.id),t);else{TT.trades[t.id]=t;TT.changed()}},
+ async move(id,from,to){ // change a trade's state only if it is still in state 'from'
+  if(TT.online()){const r=await ONL.B.claim(ONL.R('trades/'+id),cur=>cur&&cur.st===from?Object.assign({},cur,{st:to}):undefined);return r.ok}
+  const t=TT.trades[id];if(!t||t.st!==from)return false;t.st=to;TT.changed();return true},
+ ag:new Set(),onAgreed(cb){TT.ag.add(cb);return()=>TT.ag.delete(cb)},
+ changed(){renderChat();aiAnswerTrades();if(pendingTrades().length)for(const cb of [...TT.ag])cb()}};
+const isComp=p=>NET?!NET.humans.includes(p):p!==HUMAN;
+const DECN_PH=()=>S.M?(S.M.plays.length+'v'):''; // a phase: each meeting, and each voice within it
+function hcount(p){const c={};D.forEach(d=>c[d]=0);P(p).hand.forEach(x=>c[CARDS[x].d]++);return c}
+function tvalFn(p){const need=deckNeed(p);return(d,c)=>Math.max(0.05,1+need[d])/Math.pow(1+c,1.15)}
+// how much p gains by giving one bundle of colours and getting another (computer players: needs, grudges, who's ahead)
+function aiTradeEval(p,give,get,partner){const val=tvalFn(p),c=hcount(p);let v=0;
+ for(const d in get)for(let i=0;i<get[d];i++){v+=val(d,c[d]);c[d]++}
+ for(const d in give)for(let i=0;i<give[d];i++){if(c[d]<=0)return -1;c[d]--;v-=val(d,c[d])}
+ return v-0.15*Math.max(0,grudge(p,partner))-0.08*Math.max(0,leadGap(p,partner))+(RNG()-0.5)*0.12}
+// how much gain a temperament needs before it bothers to offer, and the least it will accept
+const TRADE={opportunist:{offer:0.03,take:-0.03},schemer:{offer:0.04,take:0},avenger:{offer:0.06,take:0.02},survivor:{offer:0.12,take:0.05},zealot:{offer:0.2,take:0.08}};
+function urgentColour(p){const M=S.M;if(!M||!M.ag||M.fizzle||!M.order)return null; // a vote is on, he hasn't spoken, and he holds nothing to speak with
+ const i=M.order.indexOf(p);if(i<0||M.plays.some(x=>x.p===p)||hcount(p)[M.d]>0)return null;return Math.abs(agVal(p,M,M.subj))>0.3?M.d:null}
+function aiPropose(p){const val=tvalFn(p),c=hcount(p),T=TRADE[P(p).pers.kind]||TRADE.zealot;let want=urgentColour(p),wv=want?0.8:-1,give=null,gv=1e9;
+ if(!want)for(const d of D){const g=val(d,c[d]);if(g>wv){wv=g;want=d}}
+ for(const d of D){if(d===want||c[d]<2)continue;const l=val(d,c[d]-1)+RNG()*0.06;if(l<gv){gv=l;give=d}}
+ if(!give||wv-gv<T.offer)return null;
+ const o=S.players.filter(q=>q.i!==p&&hcount(q.i)[want]>=2&&!(TT.cool[p+'>'+q.i]>=S.round)).map(q=>({q:q.i,v:-0.3*grudge(p,q.i)-0.1*Math.max(0,leadGap(p,q.i))+RNG()*0.2}));
+ const pick=soft(o,0.1);if(!pick)return null;TT.cool[p+'>'+pick.q]=S.round;
+ if(!tradeFits({from:p,to:pick.q,give:{[give]:1},get:{[want]:1}}))return null;
+ return{id:TT.key(),from:p,to:pick.q,give:{[give]:1},get:{[want]:1},st:'open',round:S.round}}
+const TLINES={ask:['{to}, one {give} for one of your {get}?','{to}: my {give} for your {get}. Deal?','I could use {a_get}, {to}. {A_give} in return.'],
+ yes:['Agreed.','Done.','Fine, comrade.','Very well.'],no:['No.','I will keep mine.','Not today.'],grudge:['After what you did? No.','Not from you.']};
+const art=w=>/^(Industry|NKVD)/.test(w)?'an':'a';
+const tline=(k,o)=>{const a=TLINES[k];let t=a[Math.floor(Math.random()*a.length)];for(const x in o){const r=art(o[x]);t=t.split('{a_'+x+'}').join(r+' '+o[x]).split('{A_'+x+'}').join(r.charAt(0).toUpperCase()+r.slice(1)+' '+o[x]).split('{'+x+'}').join(o[x])}return t.charAt(0).toUpperCase()+t.slice(1)};
+// computer seats answer offers made to them (the host's browser answers; any browser may if the host is gone)
+function aiAnswerTrades(){if(!S)return;
+ for(const t of Object.values(TT.trades)){
+  if(!t||t.st!=='open'||TT.answering[t.id])continue;
+  const auto=isComp(t.to)||(window.__auto&&t.to===HUMAN);if(!auto)continue;
+  TT.answering[t.id]=1;
+  setTimeout(async()=>{if(!S||!TT.trades[t.id]||TT.trades[t.id].st!=='open')return;
+   const urg=urgentColour(t.to),v=aiTradeEval(t.to,t.get,t.give,t.from)+(urg&&t.give[urg]?0.6:0),ok=tradeFits(t)&&v>(TRADE[P(t.to).pers.kind]||TRADE.zealot).take;
+   if(!ok)TT.cool[t.from+'>'+t.to]=S.round+1; // refused: leave him alone next round too
+   if(await TT.move(t.id,'open',ok?'agreed':'declined'))
+    TT.post({p:t.to,text:ok?tline('yes',{}):grudge(t.to,t.from)>1?tline('grudge',{}):tline('no',{})})},
+   window.__fast?0:TT.online()&&!NET.host?6000:700)}}
+// at each meeting and before the draw: which agreed trades are carried out now (decided once, for every browser)
+function aiTradeThink(){if(!S||S.over||S.finalRound||(TT.online()&&!NET.host))return;
+ for(const p of S.players){if(!isComp(p.i))continue;
+  const u=urgentColour(p.i),ph=S.round+':'+(S.M?S.M.d:'x')+(u?':'+S.M.plays.length:'');if(TT.thought[p.i]===ph)continue;TT.thought[p.i]=ph; // once per meeting, or again when he needs a card to vote right now
+  const t=aiPropose(p.i);if(!t)continue;
+  if(isComp(t.to)){const uu=urgentColour(t.to);if(aiTradeEval(t.to,t.get,t.give,t.from)+(uu&&t.give[uu]?0.6:0)>(TRADE[P(t.to).pers.kind]||TRADE.zealot).take){t.st='agreed';TT.putTrade(t);TT.post({p:t.from,kind:'trade',tid:t.id});TT.post({p:t.to,text:tline('yes',{})})}}
+  else{TT.putTrade(t);TT.post({p:t.from,text:tline('ask',{to:P(t.to).name==='You'?'comrade':P(t.to).name,give:DN[Object.keys(t.give)[0]],get:DN[Object.keys(t.get)[0]]})});TT.post({p:t.from,kind:'trade',tid:t.id})}}}
+function expireOffers(){if(TT.online()&&!NET.host)return;for(const t of Object.values(TT.trades))if(t&&t.st==='open')TT.move(t.id,'open','expired')}
+// a hand may never hold more than fifteen cards, not even for a moment
+function tradeFits(t){const a=hcount(t.from),b=hcount(t.to);let ga=0,gb=0;for(const d in t.give)ga+=Math.min(t.give[d],a[d]);for(const d in t.get)gb+=Math.min(t.get[d],b[d]);
+ return P(t.from).hand.length-ga+gb<=HAND&&P(t.to).hand.length-gb+ga<=HAND}
+function cardWorth(p,cid){const c=CARDS[cid];return (KEEP[c.resp]||0)+(c.resp==='Abstain'?-0.02:0)+0.25*Math.max(0,leadVal(p,cid))}
+// which cards a computer hands over: the sly ones give their worst card of the colour; the rest give whatever comes to hand
+function aiGive(p,q,want){const out=[],k=P(p).pers.kind,sly=k==='schemer'||k==='opportunist'||grudge(p,q)>1;
+ for(const d of D){let n=want[d]||0;while(n-->0){const cs=P(p).hand.filter(c=>CARDS[c].d===d&&!out.includes(c));if(!cs.length)break;
+  out.push(sly?cs.sort((a,b)=>cardWorth(p,a)-cardWorth(p,b))[0]:cs[Math.floor(RNG()*cs.length)])}}
+ return out}
+async function humanGive(p,q,want){const out=[];
+ for(const d of D){let n=want[d]||0;while(n-->0){const cids=P(p).hand.filter(c=>CARDS[c].d===d&&!out.includes(c));if(!cids.length)break;
+  cap(`Trade with ${P(q).name}: hand over one ${DN[d]} card.`,'Pick the card to give, face down: click it, then click it again.');out.push(await ask('give',{d,cids}))}}
+ return out}
+function bundleText(cids){const c={};cids.forEach(x=>c[CARDS[x].d]=(c[CARDS[x].d]||0)+1);const t=D.filter(d=>c[d]).map(d=>`${c[d]} ${DN[d]}`).join(' and ');return t||'nothing'}
+async function runTrades(list){SETTLING=true;try{for(const t of list||[])await carryTrade(t)}finally{SETTLING=false}}
+async function carryTrade(t){
+ if(!S.tradesDone)S.tradesDone=[];if(S.tradesDone.includes(t.id))return;S.tradesDone.push(t.id);
+ const A=t.from,B=t.to,nm=q=>q===HUMAN?'You':P(q).name,host=!TT.online()||NET.host;
+ if(!tradeFits(t)){const line=`The trade between ${nm(A)} and ${nm(B)==='You'?'you':nm(B)} falls through: it would leave someone holding more than ${HAND} cards.`;TT.note(line);if(host)TT.move(t.id,'agreed','void');cap(line);render();await wait(900);return}
+ const clean=(p,want,got)=>{const out=[],c={};for(const x of got||[]){const d=CARDS[x]&&CARDS[x].d;if(d&&(want[d]||0)>(c[d]||0)&&P(p).hand.includes(x)&&!out.includes(x)){out.push(x);c[d]=(c[d]||0)+1}}
+  for(const d of D)while((c[d]||0)<(want[d]||0)){const x=P(p).hand.find(y=>CARDS[y].d===d&&!out.includes(y));if(!x)break;out.push(x);c[d]=(c[d]||0)+1}return out};
+ const ga=clean(A,t.give,await decide(A,()=>humanGive(A,B,t.give),()=>aiGive(A,B,t.give),`Waiting for ${P(A).name} to hand over the cards…`));
+ const gb=clean(B,t.get,await decide(B,()=>humanGive(B,A,t.get),()=>aiGive(B,A,t.get),`Waiting for ${P(B).name} to hand over the cards…`));
+ for(const x of ga)takeCard(A,x);for(const x of gb)takeCard(B,x);P(A).hand.push(...gb);P(B).hand.push(...ga);S.stats.trades=(S.stats.trades||0)+1;
+ const line=`${nm(A)} and ${nm(B)===`You`?'you':nm(B)} trade face down: ${bundleText(ga)} for ${bundleText(gb)}.`;
+ TT.note(line);if(A===HUMAN||B===HUMAN){const got=A===HUMAN?gb:ga;TT.note('You received: '+(got.map(x=>`${CARDS[x].resp.toUpperCase()} (${DN[CARDS[x].d]})`).join(', ')||'nothing')+'.')}
+ if(host)TT.move(t.id,'agreed','done');
+ render();await wait(700)}
+function chipsOf(m){return D.filter(d=>m&&m[d]).map(d=>`${m[d]}<span class="chip" style="background:${DC[d]}"></span>${DN[d]}`).join(' + ')}
+function renderChat(){const el=$('#chat');if(!el)return;const b=$('#chbadge');if(b)b.textContent=TT.unread?String(TT.unread):'';
+ if(!TT.open){el.classList.remove('on');return}
+ el.classList.add('on');
+ const nm=q=>q===HUMAN?'You':S?esc(P(q).name):'?';
+ const st={void:'fell through (hand limit)',open:'waiting for an answer',agreed:'agreed: the cards change hands right away',declined:'declined',withdrawn:'withdrawn',expired:'expired at the end of the round',done:'done, face down'};
+ const lst=TT.msgs.map(m=>{
+  if(m.kind==='trade'){const t=TT.trades[m.tid];if(!t||!S)return'';
+   const fit=tradeFits(t);const btn=t.st==='open'&&t.to===HUMAN&&!isComp(HUMAN)?`<br>${fit?'':`<span style="color:#b3261e;font-size:12px">Accepting would leave someone holding more than ${HAND} cards.</span><br>`}<button class="cgo" data-tt="acc" data-id="${t.id}" ${fit?'':'disabled'}>Accept</button><button data-tt="dec" data-id="${t.id}">Decline</button>`:t.st==='open'&&t.from===HUMAN?`<br><button data-tt="wd" data-id="${t.id}">Withdraw</button>`:'';
+   return`<div class="tr"><b style="color:${PCOL[t.from]}">${nm(t.from)}</b> ${t.from===HUMAN?'offer':'offers'} <b style="color:${PCOL[t.to]}">${t.to===HUMAN?'you':nm(t.to)}</b>: ${chipsOf(t.give)} for ${chipsOf(t.get)}<span class="st">${st[t.st]||t.st}</span>${btn}</div>`}
+  if(m.p===-1)return`<div class="cm sys">${esc(m.text)}</div>`;
+  return`<div class="cm"><b style="color:${S?PCOL[m.p]:'#333'}">${nm(m.p)}:</b> ${esc(m.text)}</div>`}).join('');
+ let form='';
+ if(TT.form&&S){const F=TT.form,c=hcount(HUMAN);
+  const who=S.players.filter(q=>q.i!==HUMAN).map(q=>`<button class="${F.to===q.i?'sel':''}" data-tf="to" data-v="${q.i}">${esc(q.name)}</button>`).join('');
+  const stp=(side)=>D.map(d=>`<span class="stp"><span class="chip" style="background:${DC[d]}"></span><button data-tf="${side}-" data-d="${d}">−</button><b>${F[side][d]||0}</b><button data-tf="${side}+" data-d="${d}">+</button></span>`).join('');
+  const fits=F.to==null||tradeFits({from:HUMAN,to:F.to,give:F.give,get:F.get});const ok=F.to!=null&&D.some(d=>F.give[d])&&D.some(d=>F.get[d])&&fits;
+  form=`<div class="tf"><div class="row who"><span class="flbl">Offer a trade to</span>${who}</div>
+  <div class="row"><span class="flbl">You give (you hold ${D.map(d=>c[d]+'<span class="chip" style="background:'+DC[d]+'"></span>').join(' ')})</span>${stp('give')}</div>
+  <div class="row"><span class="flbl">You ask for${F.to!=null?` (${esc(P(F.to).name)} holds ${D.map(d=>hcount(F.to)[d]+'<span class="chip" style="background:'+DC[d]+'"></span>').join(' ')})`:''}</span>${stp('get')}</div>
+  ${fits?'':`<div style="color:#b3261e;font-size:12px;font-weight:700">That would leave someone holding more than ${HAND} cards.</div>`}<div class="row"><button class="cgo" data-tf="send" ${ok?'':'disabled'}>Make the offer</button><button data-tf="cancel">Cancel</button></div>
+  <div style="font-size:11.5px;color:#6b5a48">Only the colours are binding. Say what you promise in the chat; the cards change hands face down as soon as the offer is accepted, even in the middle of a vote. No hand may ever hold more than ${HAND} cards.</div></div>`}
+ el.innerHTML=`<div class="chd">TABLE TALK<button data-tt="close" aria-label="Close">×</button></div><div class="chl">${lst||'<div class="cm sys">Talk, threaten, promise. Offers you make here are public; the cards are not.</div>'}</div>${form}<div class="cin"><input id="chin" maxlength="200" placeholder="Say something to the table…" autocomplete="off"><button class="cgo" data-tt="send">Send</button>${TT.form?'':'<button data-tt="trade">Trade</button>'}</div>`;
+ const l=el.querySelector('.chl');l.scrollTop=l.scrollHeight;
+ const inp=el.querySelector('#chin');if(TT.draft)inp.value=TT.draft;inp.addEventListener('input',()=>TT.draft=inp.value);
+ inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')chatSend()});
+}
+function chatSend(){const i=$('#chin');const t=(i&&i.value||'').trim().slice(0,200);if(!t||!S)return;TT.draft='';TT.post({p:HUMAN,text:t});}
+document.addEventListener('click',e=>{const el=e.target.closest('#chat');if(!el)return;e.stopPropagation();
+ const a=e.target.closest('[data-tt]'),f=e.target.closest('[data-tf]');
+ if(a){const k=a.dataset.tt,id=a.dataset.id;
+  if(k==='close'){TT.open=false;renderChat()}
+  if(k==='send')chatSend();
+  if(k==='trade'){TT.form={to:null,give:{},get:{}};renderChat()}
+  if(k==='acc'&&TT.trades[id]&&tradeFits(TT.trades[id]))TT.move(id,'open','agreed').then(ok=>ok&&TT.post({p:HUMAN,text:'Agreed.'}));
+  if(k==='dec')TT.move(id,'open','declined').then(ok=>ok&&TT.post({p:HUMAN,text:'No deal.'}));
+  if(k==='wd')TT.move(id,'open','withdrawn');}
+ if(f&&TT.form){const F=TT.form,k=f.dataset.tf,d=f.dataset.d;
+  if(k==='to')F.to=+f.dataset.v;
+  if(k==='give+'&&(F.give[d]||0)<hcount(HUMAN)[d])F.give[d]=(F.give[d]||0)+1;
+  if(k==='give-'&&F.give[d])F.give[d]--;
+  if(k==='get+'&&(F.get[d]||0)<(F.to!=null?hcount(F.to)[d]:0))F.get[d]=(F.get[d]||0)+1;
+  if(k==='get-'&&F.get[d])F.get[d]--;
+  if(k==='cancel')TT.form=null;
+  if(k==='send'&&F.to!=null&&S){const clean=m=>{const o={};for(const x of D)if(m[x])o[x]=m[x];return o};const t={id:TT.key(),from:HUMAN,to:F.to,give:clean(F.give),get:clean(F.get),st:'open',round:S.round};
+   if(Object.keys(t.give).length&&Object.keys(t.get).length){TT.form=null;TT.putTrade(t);TT.post({p:HUMAN,kind:'trade',tid:t.id})}}
+  renderChat()}
+},true);
+
+// ================= GAME FLOW =================
+function cap(t,prompt){$('#cap').innerHTML=esc(t)+(prompt?`<span class="pr">${esc(prompt)}</span>`:'')}
+function topClaimOf(d){return D.includes(d)?topClaim(d):null}
+function topClaim(d){for(let r=0;r<S.seats[d].length;r++){const m=man(S.seats[d][r]);if(m.rev&&m.owner!=null)return{id:m.id,r,p:m.owner}}return null}
+function cw(from){const o=[];for(let k=0;k<S.np;k++)o.push((from+k)%S.np);return o}
+async function game(){
+ S.firstDraw=rnd(S.np);
+ await setupReveal();
+ while(!S.over){
+  S.round++;S.nkvdMet=false;
+  if(S.finalRound){cap('FINAL ROUND. The blue deck is empty: this is the last round of the Terror.');render();await wait(1800)}
+  if(S.round>1)await corridor();
+  for(const d of D)await meeting(d);
+  await canalWinter();
+  aiRound();
+  if(S.finalRound){cap('The final round is over. Yezhov falls, and the Terror is over.');render();await wait(2000);S.over=true;break}
+  if(!S.nkvdMet&&S.decks.N.length){S.disc.N.push(S.decks.N.pop());S.stats.burn++;cap('The NKVD did not meet. Stalin grows impatient: a blue card is burned.');render();await wait(1300)}
+  expireOffers();
+  await drawPhase();
+  aiReadHands();
+  if(!S.decks.N.length){S.finalRound=true;cap('The last blue card has been drawn. One final round, then the Terror ends.');render();await wait(2000)}
+  if(S.round>=15)S.over=true;
+ }
+ render();endScreen();
+}
+async function setupReveal(){
+ clearTable('Before the first round','Going round the table, everyone reveals one man.');
+ const start=rnd(S.np);
+ for(const p of cw(start)){
+  const opened=new Set(D.filter(d=>topClaim(d)));
+  const mine=owned(p).filter(id=>!man(id).rev&&alive(id));
+  let opts=mine.filter(id=>{const w=where(id);return w.t==='seat'&&!opened.has(w.d)});
+  if(!opts.length)opts=mine;
+  if(!opts.length)continue;
+  if(p!==HUMAN){cap(`${P(p).name} is choosing a man to reveal…`);await wait(500)}
+  const id=await decide(p,()=>{cap('Setup: reveal one of your men.','Click one of your men below. He must sit in a department nobody has revealed in yet, if you can.');return ask('reveal',{ids:opts})},()=>aiReveal(p,opts),`Waiting for ${P(p).name} to reveal a man…`);
+  man(id).rev=true;cap(`${P(p).name} reveal${p===HUMAN?'':'s'} ${man(id).name} (${man(id).ini}, ${locName(id)}).`);render();flashTok([id]);await wait(1100);
+ }
+}
+async function corridor(){
+ clearTable(`${S.finalRound?'Final round':'Round '+S.round} · The corridor`,'Everyone lays one card face down: one of his men, or the blank.');
+ cap(`Round ${S.round}. The corridor: does anyone wish to come forward?`);render();
+ const picks=await decideAll(S.players.map(q=>q.i),p=>[async()=>{const v=await ask('corridor',{});cap('Waiting for the others to choose…');render();return v},()=>aiCorridor(p)]);
+ const els=[];
+ for(let p=0;p<S.np;p++){els.push(await placeCard(charCard(picks[p]),p,P(p).name,'chr',true));await wait(180)}
+ await wait(500);
+ for(const e of els)e.querySelector('.card').classList.remove('fd');
+ await wait(700);
+ const rev=[];
+ for(let p=0;p<S.np;p++){const id=picks[p];if(id){man(id).rev=true;rev.push(`${P(p).name}: ${man(id).name} (${man(id).ini})`)}}
+ cap(rev.length?`Coming forward: ${rev.join(', ')}.`:'Nobody comes forward.');render();if(rev.length)flashTok(picks.filter(Boolean));
+ await wait(rev.length?1700:1000);
+}
+async function meeting(d){
+ const tc=topClaim(d);
+ const head=`${DN[d]} meeting`;
+ if(!tc){clearTable(head,'',d);cap(`Nobody has come forward in ${DN[d]}. The meeting does not take place.`);S.stats.skipped++;render();await wait(1100);return}
+ const order=cw(tc.p).filter(p=>hand(p).some(c=>c.d===d));
+ if(!order.length){clearTable(head,'',d);cap(`Nobody holds a${'NI'.includes(d)?'n':''} ${DN[d]} card. The meeting is empty.`);render();await wait(1000);return}
+ if(d==='N')S.nkvdMet=true;
+ S.stats.meetings++;
+ const M={d,lead:order[0],chair:tc.p,plays:[],named:[],subj:null,ag:null,card:null,defer:false,cards:[]};
+ S.M=M;
+ clearTable(head,`chaired by ${order[0]===HUMAN?'you':P(order[0]).name}${order[0]!==tc.p?` (${tc.p===HUMAN?'you hold':P(tc.p).name+' holds'} no ${DN[d]} card)`:''}`,d);
+ if(d==='I')await bureau(M);
+ let resp=cw(order[0]).slice(1);
+ const dfr=S.deferred[d];
+ let reopen=false,preCid=null,preSubj=null;
+ if(dfr){
+  const dc=CARDS[dfr.cid],ch=order[0];
+  M.agEl=await placeCard(dc,null,'deferred agenda','ag',false,true);
+  if(ch!==HUMAN){cap(`A deferred agenda is waiting: “${dc.ag.t}”. ${P(ch).name} chairs and decides…`);render();await wait(900)}
+  const r=await decide(ch,()=>{cap(`A deferred agenda is waiting: “${dc.ag.t}”`,'You chair: reopen it with the button, or choose a new agenda from your hand (the deferred one is then dropped).');return ask('lead',{d,cids:P(ch).hand.filter(c=>CARDS[c].d===d),reopen:true})},
+   ()=>{const o=aiReopen(ch,d,dfr);return o.reopen?'REOPEN':{cid:o.cid,subj:o.subj}},`A deferred agenda is waiting: “${dc.ag.t}”. Waiting for ${P(ch).name} to decide…`);
+  if(r==='REOPEN')reopen=true;else if(typeof r==='string')preCid=r;else{preCid=r.cid;preSubj=r.subj}
+  delete S.deferred[d];
+  if(reopen){
+   M.card=dfr.cid;M.ag=dc.ag;M.resumed=true;resp=cw(ch);if(dfr.base!=null)M.base=dfr.base;
+   cap(`${ch===HUMAN?'You reopen':P(ch).name+' reopens'} the deferred agenda: “${M.ag.t}”`);render();await wait(700);
+   const ids=M.ag.z.none?null:areaIds(M.ag);
+   if(ids&&ids.includes(dfr.subj)){M.subj=dfr.subj;M.pd=dfr.pd;M.to=dfr.to;M.named=(dfr.named||[]).filter(x=>ids.includes(x))}else if(ids&&ids.length)M.subj=await chooseSubject(ch,M,ids);else if(ids)M.fizzle=true;
+   setNom(M);await pickMore(ch,M);await pickPartner(ch,M);await pickDest(ch,M);await proposeFate(M);
+  }else{S.disc[d].push(dfr.cid);M.agEl.remove();M.agEl=null;cap(`${ch===HUMAN?'You drop':P(ch).name+' drops'} the deferred agenda and proposes a new one.`);render();await wait(800)}
+ }
+ if(!reopen){
+  let p=order[0],cid=preCid,subj=preSubj;
+  while(!cid){
+   if(p!==HUMAN){cap(`${P(p).name} chairs the ${DN[d]} meeting and proposes an agenda…`);render();await wait(700)}
+   const r=await decide(p,()=>{cap(`You chair the ${DN[d]} meeting.`,'Choose an agenda: click a card in your hand, then click it again to propose it.');return ask('lead',{d,cids:P(p).hand.filter(c=>CARDS[c].d===d)})},
+    ()=>{const b=aiLead(p,d);return{cid:b.cid,subj:b.subj}},`${P(p).name} chairs the ${DN[d]} meeting. Waiting for an agenda…`,()=>hand(p).some(c=>c.d===d));
+   if(r===SKIP){const nx=cw(tc.p).find(q=>q!==p&&hand(q).some(c=>c.d===d)),who=p===HUMAN?'You no longer hold':P(p).name+' no longer holds';
+    if(nx==null){cap(`${who} a${'NI'.includes(d)?'n':''} ${DN[d]} card, and nobody else does. The meeting is empty.`);S.M=null;refill();render();await wait(1200);return}
+    cap(`${who} a${'NI'.includes(d)?'n':''} ${DN[d]} card. ${nx===HUMAN?'You take':P(nx).name+' takes'} the chair.`);p=nx;M.lead=nx;resp=cw(nx).slice(1);render();await wait(1000);continue}
+   if(typeof r==='string')cid=r;else{cid=r.cid;subj=r.subj}
+  }
+  takeCard(p,cid);M.card=cid;M.ag=CARDS[cid].ag;
+  M.agEl=await placeCard(CARDS[cid],p,P(p).name,'ag',true,true);await wait(350);M.agEl.querySelector('.card').classList.remove('fd');await wait(600);
+  const ids=M.ag.z.none?null:areaIds(M.ag);
+  if(ids){if(!ids.length){M.fizzle=true}else if(M.ag.z.fixed)M.subj=ids[0];else M.subj=await chooseSubject(p,M,ids,subj)}
+  setNom(M);await pickMore(p,M);await pickPartner(p,M);await pickDest(p,M);await proposeFate(M);
+  cap(`${P(p).name} propose${p===HUMAN?'':'s'}: “${M.ag.t}”`+(M.subj?` Subject: ${man(M.subj).name} (${man(M.subj).ini})`+(M.named.length?`, with ${M.named.map(x=>man(x).name+' ('+man(x).ini+')').join(', ')}`:'')+'.'+(M.to?` He would move to ${DN[M.to]}.`:'')+(partnerOf(M)?` He would trade places with ${man(partnerOf(M)).name} (${man(partnerOf(M)).ini}) of ${DN[M.pd]}.`:''):M.fizzle?' There is no one it can apply to.':''));
+ }
+ if(!M.fizzle&&!(M.ag&&M.ag.novote))await stalinDeal(M);
+ tug();
+ render();await wait(1100);
+ if(M.ag&&M.ag.novote&&!M.fizzle){resp=[];cap(`“${M.ag.t}” There is no vote: it simply happens.`);render();await wait(1000)}
+ M.order=resp;
+ for(const p of resp){
+  if(!hand(p).some(c=>c.d===d))continue;
+  let cid;
+  if(p!==HUMAN){cap(`${P(p).name} speaks…`);render();await wait(500)}
+  cid=await decide(p,()=>{cap(`Your turn to speak in the ${DN[d]} meeting.`,'You must play one of your '+DN[d]+' cards. Its response (bottom right) counts. Click a card, then click it again to play it.');return ask('resp',{d,cids:P(p).hand.filter(c=>CARDS[c].d===d)})},
+   ()=>aiRespond(p,M),`Waiting for ${P(p).name} to speak…`,()=>hand(p).some(c=>c.d===d));
+  if(cid===SKIP){cap(`${p===HUMAN?'You have':P(p).name+' has'} no ${DN[d]} card left to speak with.`);render();await wait(800);continue}
+  takeCard(p,cid);const c=CARDS[cid];
+  const el=await placeCard(c,p,P(p).name,'rs',true);await wait(300);el.querySelector('.card').classList.remove('fd');
+  let resp=c.resp,pmNote='';
+  if(resp==='Either'){let sg;
+   sg=await decide(p,()=>{cap(`Your ±1: “${FLAV[d].Either}”`,'Choose which way it counts.');return ask('dir',{labels:['−1 (against)','+1 (for)']})},
+    ()=>voteUtil(p,M,'Support')>=voteUtil(p,M,'Doubt')?1:-1,`Waiting for ${P(p).name} to choose which way the ±1 counts…`);
+   resp=sg>0?'Support':'Doubt';pmNote=` (±1 played as ${sg>0?'+1':'−1'})`}
+  M.plays.push({p,cid,resp,pm:c.resp==='Either'});
+  await wait(500);
+  let note=`${P(p).name}: ${c.resp==='Either'?'±1':c.resp.toUpperCase()}${pmNote}. “${FLAV[d][c.resp]}”`;
+  if(c.resp==='Amend'){const slots=amendSlots(M);
+   if(!slots.length)note+=' There is no name on the agenda to change.';
+   else{let o=null,n=null;
+    const am=await decide(p,async()=>{const pk=window.__auto?aiAmendPick(HUMAN,M):null;let o=null,n=null;
+      if(slots.length>1){cap(note,'Amend: click the man you want taken off the agenda.');o=await ask('man',{ids:slots,ai:()=>pk?pk.o:slots[0]})}else o=slots[0];
+      const opts=amendOpts(M,o);if(opts.length){cap(note,`Amend: click any man to put on the agenda in place of ${man(o).sn}.`);n=await ask('man',{ids:opts,ai:()=>pk&&pk.o===o?pk.n:opts[0]})}
+      return o&&n?{o,n}:null},
+     ()=>{const pk=aiAmendPick(p,M);return pk?{o:pk.o,n:pk.n}:null},`Waiting for ${P(p).name} to amend the agenda…`);
+    if(am){o=am.o;n=am.n}
+    if(o&&n){const fx=M.ag.z.fixed;if(fx)M.shift=(M.shift||0)+1;if(M.subj===o)M.subj=n;else M.named=M.named.map(x=>x===o?n:x);note+=` The agenda now names ${man(n).sn} (${man(n).ini}) instead of ${man(o).sn}`+(fx?(fx==='frontGulag'?', the next man in the queue.':fx.startsWith('head')?', one seat down.':', one seat up.'):'.')}
+    else note+=' The agenda is left as it is.'}
+  }
+  if(c.resp==='Defer'){M.defer=true;note+=M.plays.some(x=>x.resp==='Acclaim')?' But the room has already broken into applause: an Acclaim overrules the Defer.':' The agenda will be deferred, unless someone answers with an Acclaim.'}
+  if(c.resp==='Acclaim'&&M.defer&&M.plays.filter(x=>x.resp==='Acclaim').length===1)note+=' The ovation overrules the Defer.';
+  cap(note);tug();render();await wait(1100);
+ }
+ await stalinSpeak(M);
+ await resolve(M);
+ if(M.scard)S.sdisc.push(M.scard);
+ for(const c of [M.card,...M.plays.filter(x=>x.p!=='S').map(x=>x.cid)]){if(!c)continue;if(c===M.card&&(M.keep))continue;S.disc[d].push(c)}
+ refill();S.M=null;render();await wait(400);
+}
+function setNom(M){if(M.ag&&M.ag.z.seat==='LINE'&&!lineDept()&&M.subj){const w=where(M.subj);if(w.t==='seat')M.nom=w.d}}
+async function pickMore(p,M){
+ if(!M.ag||M.ag.x!=='pick'||!M.subj||M.fizzle)return;
+ while(1+M.named.length<(M.ag.pk||1)){const opts=nameable(M);if(!opts.length)break;
+  const best=q=>{let b=opts[0],bv=-1e9;for(const id of opts){const v=agVal(q,{ag:M.ag,named:M.named.concat([id]),subj:M.subj,d:M.d},M.subj)+RNG()*0.02;if(v>bv){bv=v;b=id}}return b};
+  const n=await decide(p,()=>{cap(`Agenda: “${M.ag.t}”`,`The card names ${M.ag.pk}: click the next man.`);return ask('man',{ids:opts,ai:()=>best(HUMAN)})},()=>best(p),`Waiting for ${P(p).name} to name the next man…`);
+  M.named.push(n)}}
+async function pickPartner(p,M){
+ if(!M.ag||M.ag.k!=='reshuffle'||!M.subj||M.fizzle)return;if(partnerOf(M))return;
+ const ids=partnerCands(M.subj);if(!ids.length){M.fizzle=true;return}
+ const aiP=q=>{let b=ids[0],bv=-1e9;for(const x of ids){const v=reshVal(q,M.subj,x)+RNG()*0.03;if(v>bv){bv=v;b=x}}return b};
+ const b=await decide(p,()=>{cap(`Agenda: “${M.ag.t}”`,`Now choose the man ${man(M.subj).sn} trades places with: the same rank, in another department.`);return ask('man',{ids,ai:()=>aiP(HUMAN)})},()=>aiP(p),`Waiting for ${P(p).name}…`);
+ M.pd=where(b).d}
+function bestSubj(p,M,ids){const o=ids.map(id=>({id,v:agVal(p,M,id,0)}));const b=soft(o,P(p).pers.temp);return b?b.id:ids[0]}
+async function chooseSubject(p,M,ids,hint){
+ return await decide(p,()=>{cap(`Agenda: “${M.ag.t}”`,'Choose the subject: click one of the highlighted men.');return ask('man',{ids,ai:()=>bestSubj(HUMAN,M,ids)})},
+  ()=>hint&&ids.includes(hint)?hint:bestSubj(p,M,ids),`Waiting for ${P(p).name} to choose whom the agenda names…`);
+}
+const VOICE={Support:1,Acclaim:1,Doubt:-1};
+function tally(M){let f=0,a=0;for(const x of M.plays){const v=VOICE[x.resp]||0;if(v>0)f+=v;else a-=v}
+ const net=f-a;return{f,a,net,extra:0,soft:0,fail:net<0}}
+// What the agenda does is printed on it: the subject, plus the man below him (nx), or the other men the chair named (pick).
+function fullList(M,subj){const a=M.ag;let l=agList(M,subj);
+ if(a.nx&&l.length){for(let i=0;i<a.nx;i++){const n=nextOf(l[l.length-1],1);if(n&&!l.includes(n))l.push(n)}}
+ if(a.x==='pick')for(const n of M.named)if(!l.includes(n))l.push(n);
+ return l}
+function finalList(M){return fullList(M,M.subj)}
+function swapPartner(a,id){if(!id||a.k!=='swap')return null;const w=where(id);if(w.t!=='seat'||w.d===a.with)return null;return S.seats[a.with][w.r]||null}
+const KV={arrest:'arrested',expose:'exposed',medal:'given the Order of Lenin',promote:'moved up',demote:'moved down',bottom:'sent to the bottom seat',swapIR:'swapped with Industry',exileOut:'sent abroad',shoot:'shot',accident:'killed',assassin:'hunted by an assassin',draft:'recalled to the Red Army',rehab:'rehabilitated, freed to the Party line',sharBack:'returned to Industry',amnesty:'amnestied',feed:'sent to the Canal',toShar:'sent to the sharashka',toGulag:'sent to the Gulag',oso:'sent straight to the Gulag',canalBack:'sent back to the Gulag',transferI:'transferred to the Urals',transferTo:'transferred',reshuffle:'reshuffled',swap:'swapped',vacancy:'moved',cadres:'moved',favourite:"made Stalin's right hand"};
+function effectText(M){const a=M.ag;const lab=id=>`${man(id).ini} ${man(id).sn}`;
+ if(a.x==='harsh')return S.lub.length?`everyone in the Lubyanka → ${RUNG[baseOf(M)]}`:'nobody (the Lubyanka is empty)';
+ if(a.k==='troika')return S.lub.length?`everyone in the Lubyanka → ${RUNG[1]}`:'nothing (the Lubyanka is empty)';
+ if(a.k==='push')return`the Canal moves ${a.n} place${a.n!==1?'s':''}`;
+ if(a.k==='none')return a.line==='-'?'the Party line is withdrawn':'nothing happens';
+ if(a.k==='swap'||a.k==='reshuffle'){const b=partnerOf(M);return b?`${lab(M.subj)} and ${lab(b)} trade places`:'nothing'}
+ const list=finalList(M);if(!list.length)return'';
+ const dst=MOVEK.includes(a.k)?mvDest(M,M.subj,M.lead):null;
+ const amt=(a.k==='promote'||a.k==='demote')?` ${a.n} seat${a.n>1?'s':''}`:'';
+ return`${list.map(lab).join(', ')} ${list.length>1?'are':'is'} ${a.k==='verdict'?'sentenced to '+RUNG[a.base||1]:a.k==='history'?(where(list[0]).t==='maus'?'airbrushed back into the grave':'honoured in the Mausoleum'):a.k==='accident'?'killed, and buried with honours in the Mausoleum':(KV[a.k]||'affected')}${dst?' to '+DN[dst]:''}${amt}`}
+function forecast(M){
+ const a=M.ag,T=tally(M);
+ if(!a)return'';
+ if(M.sDefer)return`Stalin has deferred it: it comes back at the next ${DN[M.d]} meeting, if the chair reopens it.`;
+ if(deferActive(M))return`Deferred: it comes back at the next ${DN[M.d]} meeting, if the chair reopens it. Only an Acclaim can overrule the Defer.`;
+ if(M.fizzle)return'There is no one it can apply to: nothing will happen.';
+ const eff=effectText(M);
+ return`If it passes: ${eff}. Total so far ${T.net>0?'+':''}${T.net} (for ${T.f}, against ${T.a}): it ${T.fail?'fails':'passes'}.`;
+}
+// Tupolev's bureau: before the agenda, whoever chairs Industry may move one Gulag prisoner into the sharashka. No vote.
+async function bureau(M){
+ if(!S.gulag.length||S.shar.length>=SHAR_N)return; // full: getting a man back into society takes a vote
+ const ch=M.lead,ids=S.gulag.slice(),ev=S.shar.length>=SHAR_N?S.shar[0]:null;
+ const note=ev?` The sharashka is full, so ${man(ev).sn} (${man(ev).ini}), held there longest, would go back to Industry.`:'';
+ if(ch!==HUMAN){cap(`Tupolev's bureau: ${P(ch).name} may pull one man out of the Gulag…`);render();await wait(700)}
+ const id=await decide(ch,()=>{cap("Tupolev's bureau",`You chair Industry: click a Gulag prisoner to move him into the sharashka, or Skip.${note}`);return ask('man',{ids,allowNone:true,ai:()=>aiBureau(HUMAN)})},
+  ()=>aiBureau(ch),`Waiting for ${P(ch).name} to decide on Tupolev's bureau…`);
+ if(!id||!S.gulag.includes(id)){cap(`Tupolev's bureau: ${ch===HUMAN?'you leave':P(ch).name+' leaves'} the Gulag alone.`);render();await wait(800);return}
+ bureauObserve(ch,id,ev);SHAROUT=[];flashTok(ev?[id,ev]:[id]);await wait(400);toShar(id);S.stats.bureau=(S.stats.bureau||0)+1;
+ cap(`Tupolev's bureau: ${ch===HUMAN?'you pull':P(ch).name+' pulls'} ${man(id).sn} (${man(id).ini}) out of the Gulag to work in the sharashka.`+sharNote());render();await wait(1600);
+}
+async function resolve(M){
+ aiObserve(M);aiChatter(M);SHAROUT=[];
+ const a=M.ag,d=M.d,T=tally(M);
+ if(deferActive(M)){S.deferred[d]={cid:M.card,subj:M.subj,base:M.base,pd:M.pd,to:M.to,named:M.named.slice()};M.keep=true;res(`Deferred. “${a.t}” comes back at the next ${DN[d]} meeting.`);await wait(1500);return}
+ if(M.fizzle){res('The agenda has no one to act on. Nothing happens.');await wait(1300);return}
+ if(T.fail){res(`The objections carry the room. “${a.t}” fails.`+(a.k==='verdict'||a.k==='mass'?' The prisoners wait in the Lubyanka.':''));await wait(1500);return}
+ if(a.x==='harsh'){
+  const rung=baseOf(M);
+  const list=a.k==='mass'?S.lub.slice():[M.subj];
+  if(!list.length||!list[0]){res('There is nobody in the Lubyanka to try.');await wait(1300);return}
+  flashTok(list);await wait(500);
+  for(const id of list)sentence(id,rung);
+  res(`${list.map(id=>man(id).sn).join(', ')} ${list.length>1?'are':'is'} sentenced to ${RUNG[rung]}.`+sharNote());
+  render();await wait(1900);return;
+ }
+ if(T.fail){res(`The objections carry the room. “${a.t}” fails.`);await wait(1500);return}
+ // Stalin's card has already taken effect. A card that names a place (the first in the Gulag queue, a department's head)
+ // acts on whoever is there now; a man the chair picked who has died or been moved since is beyond its reach.
+ let late='';const nmi=id=>`${man(id).sn} (${man(id).ini})`;
+ if(a.z&&a.z.fixed){const f=fixedSubj(a.z.fixed,M.shift||0),old=M.subj;if(f!==old){M.subj=f;if(old)late=` ${nmi(old)} ${alive(old)?'is no longer there':'froze before the order arrived'}${f?`, so it applies to the next man, ${nmi(f)}`:''}.`;
+  if(!f){res(late.trim()+` Nobody is left for “${a.t}” to act on.`);await wait(1600);return}}}
+ let list=finalList(M,T);
+ if(!(a.z&&a.z.fixed)){const reach=id=>{const t=where(id).t;return a.z.dead?(t==='grave'||t==='maus'):a.z.pris?a.z.pris.includes(t):alive(id)}; // still where the card can reach him (the Short Course reaches the dead)
+  const gone=list.filter(id=>id&&!reach(id));
+  if(gone.length){list=list.filter(id=>!gone.includes(id));late=' '+gone.map(id=>`${nmi(id)} ${alive(id)?'was moved':'died'} before the order arrived`).join('; ')+'.';
+   if(!list.filter(Boolean).length){res(late.trim()+' Nothing happens.');await wait(1700);return}}}
+ let dropNote='';
+ if(0){
+  if(M.named.length>T.extra){const dr=M.named.slice(T.extra).map(id=>`${man(id).sn} (${man(id).ini})`);dropNote=` The total was ${T.net>0?'+':''}${T.net}, so ${T.extra?'only the first '+T.extra+' extra name'+(T.extra>1?'s':''):'no extra names'} carried. Dropped: ${dr.join(', ')}.`}}
+ const amt=a.n||0;
+ if(list.length)flashTok(list);
+ await wait(450);
+ const out=[];
+ const nm=id=>`${man(id).sn} (${man(id).ini})`;
+ switch(a.k){
+ case'expose':for(const id of list){const m=man(id);if(m.owner==null){m.nobody=true;out.push(`${nm(id)} belongs to nobody`)}else if(m.rev)out.push(`${nm(id)} was already known to be ${m.owner===HUMAN?'yours':P(m.owner).name+"'s"}`);else{m.rev=true;out.push(`${nm(id)} belongs to ${m.owner===HUMAN?'you':P(m.owner).name}`)}}break;
+ case'medal':for(const id of list){const m=man(id);if(m.medal){out.push(`${nm(id)} already wears the Order of Lenin`);continue}m.medal=1;out.push(`${nm(id)} receives the Order of Lenin`)}break;
+ case'promote':for(const id of list){moveSeat(id,-amt);out.push(`${nm(id)} moves up ${amt} seat${amt>1?'s':''}`)}break;
+ case'demote':for(const id of list){moveSeat(id,amt);out.push(`${nm(id)} moves down ${amt} seats`)}break;
+ case'bottom':for(const id of list){moveSeat(id,9);out.push(`${nm(id)} is sent to the bottom seat`)}break;
+ case'swap':{const b=swapPartner(a,M.subj);if(b){const wa=where(M.subj),wb=where(b);reshuffle(M.subj,b);out.push(`${nm(M.subj)} of ${DN[wa.d]} and ${nm(b)} of ${DN[wb.d]} trade places`)}else out.push('there is no one in the same rank to trade with');break}
+ case'swapIR':for(const id of list){out.push(swapIR(id)?`${nm(id)} trades places with an Industry man`:`${nm(id)} has no Industry man to trade with`)}break;
+ case'exileOut':for(const id of list){out.push(toExile(id)?`${nm(id)} goes abroad into exile`:`no exile place is free for ${nm(id)}`)}break;
+ case'arrest':for(const id of list){const r=arrest(id);out.push(r==='medal'?`${nm(id)}'s Order of Lenin saves him this time (one medal is lost${man(id).medal?`; ${man(id).medal} left`:''})`:`${nm(id)} is arrested`)}break;
+ case'shoot':for(const id of list){kill(id);out.push(`${nm(id)} is dead`)}break;
+ case'accident':for(const id of list){out.push(killHonoured(id)?`${nm(id)} is dead, and buried with honours in the Mausoleum`:`${nm(id)} is dead; the Mausoleum is full, so he goes into the grave`)}break;
+ case'history':for(const id of list){if(where(id).t==='maus'){pull(id);S.grave.push(id);out.push(`${nm(id)} is airbrushed out of the photographs and goes back into the grave`)}else if(S.maus.length<MAUS_N){pull(id);S.maus.push(id);out.push(`${nm(id)} is rehabilitated and honoured in the Mausoleum`)}else out.push(`the Mausoleum is full: ${nm(id)} stays in the grave`)}break;
+ case'assassin':for(const id of list){kill(id);out.push(`the long arm reaches ${nm(id)} abroad: he is dead`)}break;
+ case'draft':for(const id of list)out.push(await freeInto(M,id,'R','is recalled into'));break;
+ case'sharBack':for(const id of list)out.push(await freeInto(M,id,'I','returns to'));break;
+ case'amnesty':for(const id of list)out.push(await freeInto(M,id,'P','is amnestied into'));break; // as the card says: Propaganda
+ case'rehab':for(const id of list)out.push(await freeInto(M,id,lineDept()||'J','is rehabilitated into'));break;
+ case'feed':for(const id of list){toCanal(id);out.push(`${nm(id)} is sent to dig the Canal`)}break;
+ case'push':{const before=S.stats.deaths;canalPush(amt);const k=S.stats.deaths-before;out.push(`the Canal moves ${amt} place${amt>1?'s':''} along`+(k?`, and ${k} prisoner${k>1?'s':''} die${k>1?'':'s'} at the end`:''));break}
+ case'review':{const l=S.lub.slice();if(!l.length)out.push('the Lubyanka is empty');for(const id of l){const f=fateFlip();sentence(id,{Sharashka:0,Gulag:1,Canal:2,Shot:3}[f]);out.push(`${nm(id)}: ${f.toUpperCase()}`)}break}
+ case'oso':for(const id of list){const r=osoArrest(id);out.push(r==='medal'?`${nm(id)}'s Order of Lenin saves him this time (one medal is lost${man(id).medal?`; ${man(id).medal} left`:''})`:`${nm(id)} is sent straight to the Gulag`)}break;
+ case'toGulag':for(const id of list){toGulag(id);S.stats.toGulag++;out.push(`${nm(id)} is sent to the Gulag`)}break;
+ case'toShar':for(const id of list){toShar(id);out.push(`${nm(id)} goes to the sharashka`+sharNote())}break;
+ case'canalBack':for(const id of list){toGulag(id);out.push(`${nm(id)} goes back to the Gulag`)}break;
+ case'transferI':{const dn=[];for(const id of list)out.push(transferMsg(id,'I',tradeInto('I',id,dn)));break}
+ case'transferTo':{const to=a.to==='LINE'?lineDept():a.to;const dn=[];for(const id of list){if(!to){out.push('the line names nobody');break}out.push(transferMsg(id,to,tradeInto(to,id,dn)))}break}
+ case'vacancy':case'cadres':{const dn=[];for(const id of list)out.push(transferMsg(id,M.to,tradeInto(M.to,id,dn)));break}
+ case'reshuffle':{const b=partnerOf(M);if(b){const wa=where(M.subj),wb=where(b);reshuffle(M.subj,b);flashTok([M.subj,b]);out.push(`${nm(M.subj)} of ${DN[wa.d]} and ${nm(b)} of ${DN[wb.d]} trade places`)}else out.push('there is no one of the same rank to trade with');break}
+ case'favourite':for(const id of list){out.push(favourite(id)?`${nm(id)} becomes Stalin's right hand`:`nothing changes`)}break;
+ case'troika':{const l=S.lub.slice();const tr=1;if(!l.length)out.push('the Lubyanka is empty');else{for(const id of l)sentence(id,tr);out.push(`${l.map(nm).join(', ')} ${l.length>1?'are':'is'} sentenced to ${RUNG[tr]}`)}break}
+ case'verdict':for(const id of list){sentence(id,a.base||1);out.push(`${nm(id)} is sentenced to ${RUNG[a.base||1]}`)}break;
+ case'none':out.push(a.line==='-'?'the Party line is withdrawn':'nothing happens');break;
+ }
+ if(a.line){const old=S.line;const ld=a.line==='*'?(list[0]&&where(list[0]).t==='seat'?where(list[0]).d:null):null;S.line=CARDS[M.card];S.lineAt=ld;M.keep=true;if(old.id!=='L0')S.disc.P.push(old.id);out.push(a.line==='-'?'the line names nobody':`the Party line now points at ${DN[ld||a.line]}`)}
+ if(['transferTo','transferI','swapIR','swap','vacancy','cadres'].includes(a.k))S.stats.moves+=list.length;if(a.k==='vacancy'||a.k==='cadres')S.stats['mv_'+a.k]=(S.stats['mv_'+a.k]||0)+list.length;if(a.k==='reshuffle')S.stats.resh++;
+ res((late?late.trim()+' ':'')+'Carried: '+out.join('; ')+'.');
+ render();await wait(2100);
+}
+async function drawPhase(){
+ clearTable(`End of round ${S.round}`,`Everyone draws back up to ${HAND} cards, one at a time, in the open.`);
+ let first;
+ if(S.lastJ!=null){const j=S.lastJ;
+  first=await decide(j,()=>{cap('You chaired the Judiciary, so you decide who draws first.','Click the player who should draw first.');return ask('player',{})},()=>aiFirst(j),`${P(j).name} chaired the Judiciary. Waiting for him to choose who draws first…`);
+  if(j!==HUMAN){cap(`${P(j).name} chaired the Judiciary and has ${first===HUMAN?'you':P(first).name} draw first.`);render();await wait(1100)}
+ }else first=S.firstDraw;
+ S.lastJ=null;S.firstDraw=(first+1)%S.np;
+ const order=cw(first);
+ let guard=0;
+ while(order.some(p=>P(p).hand.length<HAND)&&D.some(canDraw)&&guard++<120){
+  for(const p of order){if(P(p).hand.length>=HAND)continue;if(!D.some(canDraw))break;
+   let d;
+   d=await decide(p,()=>{cap(`Draw: you have ${P(p).hand.length} cards.`,'Click one of Stalin’s decks on the board to draw from it.');return ask('deck',{})},()=>aiDeck(p),`Waiting for ${P(p).name} to draw…`,()=>P(p).hand.length<HAND);
+   if(d===SKIP)continue;
+   if(p!==HUMAN)await wait(260);
+   if(!d)continue;drawCard(p,d);cap(`${P(p).name} draw${p===HUMAN?'':'s'} a${'NI'.includes(d)?'n':''} ${DN[d]} card.`);render();
+  }
+ }
+}
+function canDraw(d){return S.decks[d].length>0||(d!=='N'&&S.disc[d].length>0)}
+function refill(){for(const d of D){if(d!=='N'&&!S.decks[d].length&&S.disc[d].length){S.decks[d]=shuffle(S.disc[d]);S.disc[d]=[];S.stats['re'+d]=(S.stats['re'+d]||0)+1}}}
+function drawCard(p,d){refill();const c=S.decks[d].pop();if(c){P(p).hand.push(c);S.stats['dr'+d]=(S.stats['dr'+d]||0)+1}refill()}
+function takeCard(p,cid){const h=P(p).hand;const i=h.indexOf(cid);if(i>=0)h.splice(i,1);if(S.M&&S.M.d==='J'&&S.M.lead===p)S.lastJ=p}
+
+// ================= BOARD =================
+const T0=225,TS=56;
+function seatXY(d,r){const a=ANG[d]*Math.PI/180,rr=T0+TS*r;return[rr*Math.cos(a),rr*Math.sin(a)]}
+const CS=[800,440],CE=[930,95];
+function canalXY(i){return[CS[0]+(CE[0]-CS[0])*i/(CANAL_N-1),CS[1]+(CE[1]-CS[1])*i/(CANAL_N-1)]}
+function posOf(id){const r=posRaw(id);return[1000-r[0],r[1]]}
+function posRaw(id){const w=where(id);
+ switch(w.t){
+ case'seat':return seatXY(w.d,w.r);
+ case'rh':return[78,92];case'kal':return[590,940];
+ case'lub':{const i=Math.min(w.i,19);return[590+(3-i%4)*48,516+Math.floor(i/4)*32+(w.i>19?(w.i-19)*3:0)]}
+ case'shar':return[517,596+w.i*30];
+ case'gulag':{const i=Math.min(w.i,27);return[48+(3-i%4)*50,786+Math.floor(i/4)*30+(w.i>27?(w.i-27)*3:0)]}
+ case'canal':return canalXY(w.i);
+ case'exile':return[810+w.i*50,920];
+ case'maus':{const P2=[[294,196],[346,196],[268,232],[320,232],[372,232]][Math.min(w.i,4)];return[1000-P2[0],P2[1]]}
+ case'grave':{const i=Math.min(w.i,34);return[404+(6-i%7)*46,846+Math.floor(i/7)*30+(w.i>34?(w.i-34)*2:0)]}
+ }return[-100,-100]}
+const GULAG_SVG='<svg class="art" width="290" height="252" viewBox="0 0 290 252" aria-hidden="true" style="position:absolute;left:0;top:0;border-radius:8px"><defs><linearGradient id="gsk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#93a6b4"/><stop offset=".5" stop-color="#d3dbe0"/><stop offset="1" stop-color="#eef2f4"/></linearGradient></defs><rect width="290" height="252" rx="8" fill="url(#gsk)"/><path d="M252 82 L150 22 L146 44 Z" fill="#fffbe0" opacity=".45"/><path d="M0 118 C40 100 80 104 120 114 C160 124 200 98 240 102 C262 104 278 110 290 108 V252 H0Z" fill="#c4ced5"/><path d="M0 160 C50 138 100 150 150 158 C200 166 240 140 290 146 V252 H0Z" fill="#e2e8eb"/><path d="M0 206 C60 188 120 204 180 200 C230 196 260 186 290 192 V252 H0Z" fill="#f5f8f9"/><g stroke="#5f564c" stroke-width="2"><line x1="6" y1="150" x2="6" y2="170"/><line x1="32" y1="149" x2="32" y2="169"/><line x1="58" y1="148" x2="58" y2="168"/><line x1="84" y1="147" x2="84" y2="167"/><line x1="110" y1="147" x2="110" y2="167"/><line x1="136" y1="146" x2="136" y2="166"/><line x1="162" y1="145" x2="162" y2="165"/><line x1="188" y1="144" x2="188" y2="164"/><line x1="214" y1="144" x2="214" y2="164"/></g><path d="M0 154 L226 147 M0 162 L226 155" stroke="#5f564c" stroke-width="1" stroke-dasharray="3 2" fill="none"/><g stroke="#4a3b2c" stroke-width="3" fill="none" stroke-linecap="round"><path d="M236 198 L250 104 M284 198 L270 104 M241 170 L279 140 M279 170 L241 140 M245 140 L275 140 M240 170 L280 170"/></g><rect x="242" y="96" width="36" height="9" fill="#5a4632"/><rect x="247" y="74" width="26" height="22" fill="#6b5640"/><rect x="254" y="80" width="12" height="8" fill="#ffe9a0"/><path d="M240 76 L260 60 L280 76 Z" fill="#3d3024"/><path d="M240 76 L260 60 L280 76" fill="none" stroke="#fff" stroke-width="2" opacity=".8"/><circle cx="2" cy="6" r="1.0" fill="#fff" opacity=".85"/><circle cx="55" cy="43" r="1.5" fill="#fff" opacity=".85"/><circle cx="108" cy="80" r="2.0" fill="#fff" opacity=".85"/><circle cx="161" cy="117" r="1.0" fill="#fff" opacity=".85"/><circle cx="214" cy="154" r="1.5" fill="#fff" opacity=".85"/><circle cx="267" cy="191" r="2.0" fill="#fff" opacity=".85"/><circle cx="33" cy="228" r="1.0" fill="#fff" opacity=".85"/><circle cx="86" cy="25" r="1.5" fill="#fff" opacity=".85"/><circle cx="139" cy="62" r="2.0" fill="#fff" opacity=".85"/><circle cx="192" cy="99" r="1.0" fill="#fff" opacity=".85"/><circle cx="245" cy="136" r="1.5" fill="#fff" opacity=".85"/><circle cx="11" cy="173" r="2.0" fill="#fff" opacity=".85"/><circle cx="64" cy="210" r="1.0" fill="#fff" opacity=".85"/><circle cx="117" cy="7" r="1.5" fill="#fff" opacity=".85"/><circle cx="170" cy="44" r="2.0" fill="#fff" opacity=".85"/><circle cx="223" cy="81" r="1.0" fill="#fff" opacity=".85"/><circle cx="276" cy="118" r="1.5" fill="#fff" opacity=".85"/><circle cx="42" cy="155" r="2.0" fill="#fff" opacity=".85"/><circle cx="95" cy="192" r="1.0" fill="#fff" opacity=".85"/><circle cx="148" cy="229" r="1.5" fill="#fff" opacity=".85"/><circle cx="201" cy="26" r="2.0" fill="#fff" opacity=".85"/><circle cx="254" cy="63" r="1.0" fill="#fff" opacity=".85"/><circle cx="20" cy="100" r="1.5" fill="#fff" opacity=".85"/><circle cx="73" cy="137" r="2.0" fill="#fff" opacity=".85"/><circle cx="126" cy="174" r="1.0" fill="#fff" opacity=".85"/><circle cx="179" cy="211" r="1.5" fill="#fff" opacity=".85"/><circle cx="232" cy="8" r="2.0" fill="#fff" opacity=".85"/><circle cx="285" cy="45" r="1.0" fill="#fff" opacity=".85"/><circle cx="51" cy="82" r="1.5" fill="#fff" opacity=".85"/><circle cx="104" cy="119" r="2.0" fill="#fff" opacity=".85"/><circle cx="157" cy="156" r="1.0" fill="#fff" opacity=".85"/><circle cx="210" cy="193" r="1.5" fill="#fff" opacity=".85"/><circle cx="263" cy="230" r="2.0" fill="#fff" opacity=".85"/><circle cx="29" cy="27" r="1.0" fill="#fff" opacity=".85"/></svg>';
+const EXILE_SVG='<svg class="art" width="218" height="122" viewBox="0 0 218 122" aria-hidden="true" style="position:absolute;left:0;top:0;border-radius:8px"><defs><linearGradient id="esk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd07a"/><stop offset="1" stop-color="#fff2d2"/></linearGradient><radialGradient id="esun"><stop offset="0" stop-color="#fff6c0"/><stop offset=".55" stop-color="#ffc233" stop-opacity=".9"/><stop offset="1" stop-color="#ffc233" stop-opacity="0"/></radialGradient></defs><rect width="218" height="122" rx="8" fill="url(#esk)"/><circle cx="150" cy="26" r="24" fill="url(#esun)"/><circle cx="150" cy="26" r="10" fill="#ffad0a"/><path d="M0 92 C30 88 60 95 100 91 C140 87 180 93 218 89 V122 H0Z" fill="#2f9cc4"/><path d="M8 100 q6 -3 12 0 M52 106 q6 -3 12 0 M104 99 q6 -3 12 0 M150 104 q6 -3 12 0" stroke="#c9eef8" stroke-width="1.5" fill="none"/><path d="M120 116 C150 104 190 104 218 108 V122 H112Z" fill="#f0d29a"/><path d="M204 116 C202 96 198 80 192 60" stroke="#7a5230" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M204 116 C202 96 198 80 192 60" stroke="#a37446" stroke-width="5" fill="none" stroke-dasharray="2 5"/><g fill="#2e8b57"><path d="M192 60 C180 48 168 50 160 58 C172 54 182 56 192 62Z"/><path d="M192 60 C186 44 174 38 166 40 C178 44 186 50 192 61Z"/><path d="M192 60 C198 44 208 40 217 44 C206 46 199 52 193 61Z"/><path d="M192 60 C204 54 213 58 218 68 C208 62 200 60 193 62Z"/><path d="M192 60 C192 46 197 36 204 32 C199 40 195 50 193 61Z"/></g><path d="M178 116 C177 104 175 96 172 88" stroke="#7a5230" stroke-width="3.5" fill="none" stroke-linecap="round"/><g fill="#3a9d63"><path d="M172 88 C164 80 156 82 152 88 C160 85 166 86 172 90Z"/><path d="M172 88 C180 80 188 80 192 86 C184 84 178 86 173 90Z"/><path d="M172 88 C170 78 174 70 180 68 C176 74 174 80 173 89Z"/></g></svg>';
+const CANAL_SVG='<svg width="1000" height="1000" aria-hidden="true" style="position:absolute;left:0;top:0;pointer-events:none"><path d="M846 0 H1000 V128 C986 120 976 104 962 98 C944 90 934 76 916 66 C898 56 884 40 872 26 C862 16 852 8 846 0Z" fill="#557f9c"/><path d="M900 18 q6 -3 12 0 M940 30 q6 -3 12 0 M964 60 q6 -3 12 0 M918 48 q6 -3 12 0 M972 12 q6 -3 12 0 M984 92 q6 -3 12 0" stroke="#cfe6f2" stroke-width="1.5" fill="none"/><g transform="translate(800 440) rotate(-69.35)"><rect x="-40" y="-29" width="459" height="58" rx="8" fill="#9a8f7c"/><rect x="-40" y="-29" width="459" height="58" rx="8" fill="none" stroke="#6e6556" stroke-width="2" stroke-dasharray="7 4"/><rect x="-36" y="-22" width="455" height="44" rx="4" fill="#6c98b3"/><path d="M-20 -8 q5 -3 10 0" stroke="#d6ecf7" stroke-width="1.4" fill="none" opacity=".8"/><path d="M10 9 q5 -3 10 0" stroke="#d6ecf7" stroke-width="1.4" fill="none" opacity=".8"/><path d="M48 -10 q5 -3 10 0" stroke="#d6ecf7" stroke-width="1.4" fill="none" opacity=".8"/><path d="M80 6 q5 -3 10 0" stroke="#d6ecf7" stroke-width="1.4" fill="none" opacity=".8"/><path d="M120 -6 q5 -3 10 0" stroke="#d6ecf7" stroke-width="1.4" fill="none" opacity=".8"/><path d="M150 10 q5 -3 10 0" stroke="#d6ecf7" stroke-width="1.4" fill="none" opacity=".8"/><path d="M196 -9 q5 -3 10 0" stroke="#d6ecf7" stroke-width="1.4" fill="none" opacity=".8"/><path d="M230 7 q5 -3 10 0" stroke="#d6ecf7" stroke-width="1.4" fill="none" opacity=".8"/><path d="M268 -7 q5 -3 10 0" stroke="#d6ecf7" stroke-width="1.4" fill="none" opacity=".8"/><path d="M300 9 q5 -3 10 0" stroke="#d6ecf7" stroke-width="1.4" fill="none" opacity=".8"/><path d="M338 -5 q5 -3 10 0" stroke="#d6ecf7" stroke-width="1.4" fill="none" opacity=".8"/><path d="M372 6 q5 -3 10 0" stroke="#d6ecf7" stroke-width="1.4" fill="none" opacity=".8"/><rect x="43.6" y="-28" width="5" height="56" fill="#3d2f22"/><circle cx="46.1" cy="-28" r="3" fill="#3d2f22"/><circle cx="46.1" cy="28" r="3" fill="#3d2f22"/><rect x="135.8" y="-28" width="5" height="56" fill="#3d2f22"/><circle cx="138.3" cy="-28" r="3" fill="#3d2f22"/><circle cx="138.3" cy="28" r="3" fill="#3d2f22"/><rect x="227.9" y="-28" width="5" height="56" fill="#3d2f22"/><circle cx="230.4" cy="-28" r="3" fill="#3d2f22"/><circle cx="230.4" cy="28" r="3" fill="#3d2f22"/><rect x="320.1" y="-28" width="5" height="56" fill="#3d2f22"/><circle cx="322.6" cy="-28" r="3" fill="#3d2f22"/><circle cx="322.6" cy="28" r="3" fill="#3d2f22"/></g><ellipse cx="790" cy="462" rx="34" ry="16" fill="#6c98b3" stroke="#9a8f7c" stroke-width="3"/></svg>';
+function showTip(id,el){const m=man(id);const t=$('#tip');t.innerHTML=`<b>${m.ini} · ${esc(m.name)}</b><br>${m.title?esc(m.title)+'<br>':''}<i>${esc(locName(id))}</i>`+(m.owner===HUMAN?'<br>Yours'+(m.rev?' (revealed)':' (secret)'):m.rev&&m.owner!=null?`<br>Belongs to ${esc(P(m.owner).name)}`:m.nobody?'<br>Belongs to nobody':'')+(m.medal?`<br>Order of Lenin${m.medal>1?' ×'+m.medal:''}`:'');const r=el.getBoundingClientRect();t.classList.add('on');t.style.left=Math.min(innerWidth-250,Math.max(6,r.left))+'px';t.style.top=(r.bottom+6+120>innerHeight?r.top-6-t.offsetHeight:r.bottom+6)+'px';clearTimeout(showTip.h);showTip.h=setTimeout(hideTip,4000)}
+function hideTip(){const t=$('#tip');if(t)t.classList.remove('on')}
+function buildBoard(){
+ // The board is drawn mirrored: Stalin's office in the top-right corner, Propaganda leftmost.
+ let h='';const A=(x,y,s,inner)=>`<div class="ab" style="left:${x}px;top:${y}px;${s}">${inner||''}</div>`;
+ const B=(r,y,s,inner)=>`<div class="ab" style="right:${r}px;top:${y}px;text-align:right;${s}">${inner||''}</div>`;
+ const X=(x,w)=>1000-x-w;
+ for(let r=0;r<SEATS;r++){const R=T0+TS*r;h+=A(1000-R,-R,`width:${2*R}px;height:${2*R}px;border-radius:50%;border:1px dashed rgba(60,40,20,.22)`)}
+ for(const d of D){const th=180-ANG[d],st=T0-32,L=TS*(SEATS-1)+64;
+  h+=`<div class="ab" style="left:1000px;top:-27px;width:${L}px;height:54px;box-sizing:border-box;border-radius:27px;background:#f7f1e1;border:5px solid ${d==='P'?'#c99a10':DC[d]};box-shadow:0 1px 3px rgba(0,0,0,.25);transform-origin:0 27px;transform:rotate(${th}deg) translateX(${st}px)"></div>`}
+ h+=A(755,-245,'width:490px;height:490px;border-radius:50%;border:40px solid rgba(212,175,55,.45)');
+ h+=A(830,-170,'width:340px;height:340px;border-radius:50%;background:#7d1d1a;box-shadow:0 0 0 3px #5a1311');
+ h+=B(14,10,'font-family:Oswald,sans-serif;font-size:26px;letter-spacing:.1em;color:#f3e9d2','STALIN');
+ h+=B(15,44,'font-size:11px;color:#ecd6cd','Corner office, the Kremlin');
+ h+=B(36,106,'font-size:10px;color:#f1d98a;font-weight:700',"RIGHT HAND");
+ h+=`<div class="ab" style="left:864px;top:136px;transform:translate(-50%,-50%) rotate(45deg);font-family:Oswald,sans-serif;font-size:11px;letter-spacing:.2em;color:#9c7a0c;white-space:nowrap">POLITBURO</div>`;
+ h+=A(902,79,'width:40px;height:26px;border-radius:5px;border:1.5px dashed #d4af37');
+ h+=A(866,64,'width:24px;height:32px;border-radius:4px;border:2px solid #d4af37;background:radial-gradient(circle at 50% 45%,#d4af37 0 5px,transparent 6px),repeating-linear-gradient(45deg,#7d1d1a,#7d1d1a 5px,#5a1311 5px,#5a1311 9px);box-shadow:0 2px 0 rgba(0,0,0,.35)','');
+ for(const d of D)for(let r=0;r<SEATS;r++){const[x,y]=seatXY(d,r);h+=A(1000-x-20,y-13,`box-sizing:border-box;width:40px;height:26px;border-radius:5px;${r===0?'border:2.5px solid #c9a227;background:rgba(212,175,55,.18)':`border:1.5px dashed ${DK[d]};opacity:.55`}`)}
+ const nums={P:1,N:2,I:3,R:4,J:5};
+ for(const d of D){const a=ANG[d]*Math.PI/180,R=T0+TS*(SEATS-1)+42;h+=`<div class="lbl" style="right:${R*Math.cos(a)}px;top:${R*Math.sin(a)-9}px;transform:rotate(${-ANG[d]}deg);transform-origin:100% 50%;font-size:15px;color:${DL[d]}">${nums[d]} · ${DN[d].toUpperCase()}</div>`}
+ const arrow=(x,y,len,deg,col,dash)=>`<div class="ab" style="left:${x}px;top:${y}px;width:${len}px;${dash?`height:0;border-top:3px dashed ${col}`:`height:3px;background:${col}`};transform:rotate(${deg}deg);transform-origin:0 ${dash?'0':'50%'}"><div class="ab" style="right:-10px;top:${dash?-8.5:-5.5}px;width:0;height:0;border-left:11px solid ${col};border-top:7px solid transparent;border-bottom:7px solid transparent"></div></div>`;
+ h+=arrow(468,286,215,120.1,'#2456a6',true);
+ h+=B(612,364,'font-size:11px;font-style:italic;color:#2456a6','arrests');
+ h+=arrow(500,556,140,-57.4,'#2c6e43');
+ h+=arrow(800,730,194,-110.9,'#a3221b');
+ h+=B(232,642,'font-size:11px;font-style:italic;color:#a3221b','drafted back');
+ // Lubyanka
+ {const W=210,pil=[0,48,96,144,192].map(x=>`<rect x="${x}" y="58" width="${x===192?18:8}" height="162" fill="#7d6b58"/><rect x="${x+1}" y="58" width="${x===192?16:6}" height="4" fill="#9a8672"/>`).join('');
+  const courses=[0,1,2,3,4,5].map(r=>`<rect x="0" y="${58+r*32-3}" width="${W}" height="3" fill="#8c7a66"/>`).join('');
+  const plinth=Array.from({length:7},(_,k)=>`<rect x="${k*30+1}" y="221" width="28" height="6" fill="#4b4037"/>`).join('');
+  const dent=Array.from({length:26},(_,k)=>`<rect x="${4+k*8}" y="29" width="4" height="3" fill="#5f5246"/>`).join('');
+  h+=A(238,436,'width:210px;height:232px;pointer-events:none',`<svg width="210" height="232" viewBox="0 0 210 232" aria-hidden="true" style="position:absolute;left:0;top:0">
+<path d="M8 22 L8 14 L70 14 L80 6 L130 6 L140 14 L202 14 L202 22 Z" fill="#5f5246"/><rect x="0" y="20" width="210" height="9" fill="#9a8672"/>${dent}
+<circle cx="105" cy="13" r="8" fill="#e9dfc6" stroke="#3b3129" stroke-width="2"/><path d="M105 8 V13 L109 15" stroke="#3b3129" stroke-width="1.6" fill="none"/>
+<rect x="0" y="32" width="210" height="26" fill="#6b5a4a"/><text x="105" y="50" text-anchor="middle" font-family="Oswald,sans-serif" font-size="15" letter-spacing="4" fill="#efe4cc">LUBYANKA</text>
+<rect x="0" y="58" width="210" height="163" fill="#5b4c3f"/>${courses}${pil}<rect x="0" y="219" width="210" height="13" fill="#3b3129"/>${plinth}</svg>`);}
+ for(let i=0;i<20;i++)h+=A(X(570+(3-i%4)*48,40),503+Math.floor(i/4)*32,'width:40px;height:26px;box-sizing:border-box;border-radius:3px 3px 0 0;background:repeating-linear-gradient(90deg,#1d1814 0 8px,#3a332d 8px 10px);border:1.5px solid #9a8672;color:#8c7a66;font-size:8.5px;line-height:9px;padding:1px 0 0 3px;pointer-events:none',String(i+1));
+ // sharashka, an annex on the Lubyanka's Industry side
+ h+=A(446,552,'width:76px;height:116px;border-radius:0 8px 8px 0;background:#e3eedb;border:2px solid #2c6e43;border-left:none;padding:4px 6px 0 0;text-align:right;font-family:Oswald,sans-serif;font-size:10.5px;letter-spacing:.05em;color:#1e5632','SHARASHKA');
+ for(let i=0;i<3;i++)h+=A(463,583+i*30,'width:40px;height:26px;border-radius:4px;background:#fff;border:1px solid #7fa58a');
+ // the Mausoleum, Propaganda's: the honoured dead
+ h+=A(226,140,'width:192px;height:118px;pointer-events:none',`<svg width="192" height="118" viewBox="0 0 192 118" aria-hidden="true" style="position:absolute;left:0;top:0"><path d="M6 116 V96 H20 V80 H40 V64 H152 V80 H172 V96 H186 V116 Z" fill="#5b1f1d" stroke="#2c0e0d" stroke-width="1.5"/><path d="M40 64 V50 H70 V38 H122 V50 H152 V64 Z" fill="#3a1413"/><rect x="6" y="0" width="180" height="34" rx="5" fill="rgba(58,20,19,.82)"/><text x="96" y="16" text-anchor="middle" font-family="Oswald,sans-serif" font-size="13" letter-spacing="3" fill="#f1d98a">MAUSOLEUM</text><text x="96" y="29" text-anchor="middle" font-size="9.5" fill="#ecd6cd">honoured dead · 0 points · 5 places</text></svg>`+[[294,196],[346,196],[268,232],[320,232],[372,232]].map(([x,y])=>`<div style="position:absolute;left:${x-226-20}px;top:${y-140-11}px;width:40px;height:22px;border:1px dashed rgba(241,217,138,.55);border-radius:4px"></div>`).join(''));
+ // grave
+ const TR=[['SHARASHKA','safe','#2c6e43'],['GULAG','may return','#6d6a63'],['THE CANAL','alive, for now','#2b5f7e'],['SHOT','gone','#151515']];
+ TR.forEach((t,i)=>{h+=`<div class="trk" data-rung="${i}" style="left:${238+i*98}px;top:671px;width:94px;height:31px;background:${t[2]}"><b>${t[0]}</b>${t[1]}</div>`});
+ h+=A(284,800,'width:344px;height:200px;border-radius:8px 8px 0 0;overflow:hidden;color:#cdbfae',`<svg width="344" height="200" viewBox="0 0 344 200" aria-hidden="true" style="position:absolute;left:0;top:0">
+<defs><linearGradient id="soil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e231b"/><stop offset="1" stop-color="#17100b"/></linearGradient></defs>
+<rect width="344" height="200" fill="url(#soil)"/>
+${Array.from({length:60},(_,k)=>`<circle cx="${(k*53)%344}" cy="${40+((k*37)%160)}" r="${1+(k%3)*.6}" fill="#3d2e22"/>`).join('')}
+<path d="M226 200 Q250 150 296 146 Q330 144 344 156 L344 200 Z" fill="#3d2c1f"/><path d="M240 200 Q262 166 300 162 Q326 160 344 170 L344 200 Z" fill="#4a3727"/>
+<circle cx="268" cy="168" r="5" fill="#523d2b"/><circle cx="312" cy="156" r="6" fill="#523d2b"/><circle cx="290" cy="180" r="4" fill="#5a4330"/><circle cx="330" cy="176" r="5" fill="#46331f"/>
+<g transform="rotate(-24 300 120)"><rect x="296" y="40" width="7" height="92" rx="3" fill="#7a5a36"/><path d="M290 36 h19 v8 h-19 z" fill="#6a4c2c"/><rect x="295" y="24" width="9" height="14" rx="4" fill="none" stroke="#6a4c2c" stroke-width="3"/>
+<path d="M290 130 h19 l-2 24 q-7 8 -15 0 z" fill="#7d8286" stroke="#4a4e52" stroke-width="1.5"/></g>
+<path d="M196 182 q6 -6 12 -1 q5 4 -1 8 q-6 3 -11 -1 q-3 -3 0 -6 z" fill="#6e0b0b"/><circle cx="214" cy="176" r="2" fill="#7d0f0f"/><circle cx="190" cy="190" r="1.6" fill="#7d0f0f"/><circle cx="220" cy="186" r="1.3" fill="#6e0b0b"/><circle cx="203" cy="172" r="1" fill="#7d0f0f"/><path d="M208 189 l9 4" stroke="#6e0b0b" stroke-width="1.6" stroke-linecap="round"/>
+</svg><div class="bt" style="position:relative;padding:8px 12px 0;color:#d8c9b4">THE GRAVE</div>`);
+ // canal (top-left, running up to the White Sea)
+ h+=CANAL_SVG.replace('pointer-events:none">','pointer-events:none"><g transform="translate(1000 0) scale(-1 1)">').replace(/<\/svg>$/,'</g></svg>');
+ for(let i=0;i<CANAL_N;i++){const[x,y]=canalXY(i);h+=A(1000-x-20,y-13,'width:40px;height:26px;border-radius:4px;background:#a9c9dc;border:1.5px solid #e8f3f9')}
+ h+=A(10,40,'width:62px;height:24px;border-radius:4px;background:#151515;color:#f0ece4;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center','WHITE SEA');
+ h+=B(620,404,'font-family:Oswald,sans-serif;font-size:14px;letter-spacing:.06em;color:#2b4a5e','WHITE SEA CANAL');
+ h+=B(620,422,'font-size:10.5px;color:#2b4a5e','prisoners enter here');
+ // gulag (bottom-right)
+ h+=A(694,736,'width:290px;height:252px;border-radius:8px;border:1px solid #6d7880;color:#1f2a33;overflow:hidden',GULAG_SVG.replace('border-radius:8px"','border-radius:8px;transform:scaleX(-1)"')+`<div class="bt" style="position:relative;padding:8px 12px 0;text-align:right">GULAG <span class="bs" style="font-family:'PT Sans';letter-spacing:0">a queue, front first: 1 is top left</span></div>`);
+ for(let i=0;i<28;i++)h+=A(X(28+(3-i%4)*50,40),773+Math.floor(i/4)*30,'width:40px;height:26px;box-sizing:border-box;border:1px dashed rgba(31,42,51,.28);border-radius:4px;color:rgba(31,42,51,.5);font-size:8.5px;line-height:9px;padding:1px 0 0 3px;pointer-events:none',String(i+1));
+ // exile (bottom-left, farthest from Stalin)
+ h+=A(12,866,'width:218px;height:122px;border-radius:8px;border:1px solid #c89b45;color:#5a3a10;overflow:hidden',EXILE_SVG.replace('border-radius:8px"','border-radius:8px;transform:scaleX(-1)"')+`<div style="position:relative;padding:6px 12px 0;text-align:right"><div class="bt">EXILE</div><div class="bs">Abroad, farthest from Stalin</div></div>`);
+ for(let i=0;i<EXILE_N;i++)h+=A(X(790+i*50,40),907,'width:40px;height:26px;border-radius:5px;border:1.5px dashed #a0763a;background:rgba(255,255,255,.35)');
+ // kalinin
+
+ // party line + decks (left side)
+ h+=A(10,486,'width:204px;height:170px;border-radius:8px;background:#e4d8bd;border:1px solid #b9a77f;padding:8px 10px;color:#5a1311',`<div class="bt" style="font-size:13px">THE PARTY LINE</div><div id="lineSlot" style="margin-top:6px"></div>`);
+ h+=A(10,668,'width:204px;height:186px;border-radius:8px;background:#e4d8bd;border:1px solid #b9a77f;padding:8px 10px;color:#5a1311',`<div class="bt" style="font-size:13px">STALIN'S DECKS</div><div class="bs" style="color:#4a3d27">Blue is the clock: it is never reshuffled.</div>`);
+ D.forEach((d,i)=>{h+=`<div class="pile" data-d="${d}" style="left:${24+i*38}px;top:730px;background:repeating-linear-gradient(45deg,${DC[d]},${DC[d]} 5px,${DK[d]} 5px,${DK[d]} 9px)"></div><div class="pcount" data-pc="${d}" style="left:${24+i*38}px;top:782px"></div>`});
+ h+=A(24,806,'font-size:10.5px;color:#4a3d27;width:180px;line-height:1.25','<span id="discInfo"></span>');
+ $('#stat').innerHTML=h;
+}
+
+// ================= RENDER =================
+const TOK={};
+let HL=new Set();
+function flashTok(ids){HL=new Set(ids.filter(Boolean));render();setTimeout(()=>{HL=new Set();render()},1600*SPEED)}
+function render(){AIC=null;
+ if(!S)return;
+ const pick=PEND&&PEND.kind==='man'?new Set(PEND.ids):new Set();
+ for(const id in S.men){const m=S.men[id];let el=TOK[id];if(!el){el=document.createElement('div');el.dataset.id=id;$('#toks').appendChild(el);TOK[id]=el}
+  const w=where(id),[x,y]=posOf(id);el.style.left=(x-20)+'px';el.style.top=(y-13)+'px';
+  el.className='tok '+(w.t==='seat'?'s'+w.d:'t'+w.t)+(m.start?' starter':'')+(m.owner===HUMAN?' mine':'')+(pick.has(id)?' pick':'')+(HL.has(id)?' hl':S.M&&(S.M.subj===id||S.M.named.includes(id)||partnerOf(S.M)===id)?' subj':'');
+  el.style.zIndex=w.t==='grave'||w.t==='maus'?3:5;
+  const own=m.owner!=null&&(m.rev||S.over); // when the Terror is over, every owner is shown
+  el.innerHTML=((m.nobody||S.over&&m.owner==null)&&!m.start?'<i class="ob nob"></i>':'')+`<span>${m.ini}</span>`+(m.medal?`<i class="md">${'★'.repeat(Math.min(m.medal,3))}${m.medal>3?'+':''}</i>`:'');
+  el.style.border=own?`3px solid ${PCOL[m.owner]}`:'';el.style.borderBottomWidth=own?'7px':'';el.style.lineHeight=own?'12px':'';
+  el.title=`${m.name}\n${m.title?m.title+'\n':''}${locName(id)}`+(m.owner===HUMAN?'\nYours'+(m.rev?' (revealed)':S.over?'':' (secret)'):own?`\nBelongs to ${P(m.owner).name}`:m.nobody||S.over?'\nBelongs to nobody':'')+(m.medal?`\nOrder of Lenin${m.medal>1?' ×'+m.medal:''}`:'');
+ }
+ // piles
+ document.querySelectorAll('.pile').forEach(el=>{const d=el.dataset.d;const n=S.decks[d].length;el.classList.toggle('empty',!n&&!(d!=='N'&&S.disc[d].length));el.classList.toggle('pick',!!(PEND&&PEND.kind==='deck'&&canDraw(d)))});
+ document.querySelectorAll('[data-pc]').forEach(el=>{el.textContent=S.decks[el.dataset.pc].length});
+ $('#discInfo').textContent=S.finalRound?'FINAL ROUND':`Blue cards left: ${S.decks.N.length}`;
+ $('#lineSlot').innerHTML=lineCardHTML();
+ {const r=S.M?trialRung(S.M):null;document.querySelectorAll('.trk').forEach(el=>el.classList.toggle('on',r!=null&&+el.dataset.rung===r))}
+ // players
+ let ph='';
+ for(const p of S.players){const cnt={};D.forEach(d=>cnt[d]=0);p.hand.forEach(c=>cnt[CARDS[c].d]++);
+  const rv=owned(p.i).filter(id=>man(id).rev).map(id=>man(id).ini+(alive(id)?'':' †'));
+  const lead=S.M&&S.M.lead===p.i;
+  ph+=`<div class="pchip${lead?' lead':''}${PEND&&PEND.kind==='player'?' pick':''}" data-p="${p.i}"><div class="nm"><span class="dot" style="background:${PCOL[p.i]}"></span>${esc(p.name)}${NET&&!NET.humans.includes(p.i)?' · computer':''}${lead?' · chair':''}</div><div class="backs">${D.map(d=>`<div class="bg">${Array.from({length:cnt[d]},()=>`<div class="bk" style="background:${DC[d]}"></div>`).join('')}</div>`).join('')}</div><div class="rvl">${rv.length?'Revealed: '+rv.join(', '):'No one revealed'}</div></div>`}
+ $('#pl').innerHTML=ph;
+ renderMine();renderHand();
+}
+function trialRung(M){if(!M||!M.ag||M.fizzle)return null;const a=M.ag;if(a.k==='troika')return 1;if(a.k!=='verdict'&&a.k!=='mass')return null;return a.x==='harsh'?baseOf(M):a.base||1}
+function lineCardHTML(){const c=S.line;const ld=lineDept();
+ return `<div style="background:#f8f1df;border:2px solid #9c7a0c;border-radius:6px;padding:6px 8px;color:#2a1d17;font-size:11.5px;line-height:1.25" class="linecard" data-cid="${c.id}"><b>${esc(c.ag.t)}</b><div style="margin-top:5px;font-weight:700;color:${ld?DL[ld]:'#555'}">Names: ${ld?DN[ld]:'nobody'}</div></div>`}
+function renderMine(){
+ const pend=PEND&&(PEND.kind==='corridor'||PEND.kind==='reveal');
+ const ok=id=>PEND&&(PEND.kind==='reveal'?PEND.ids.includes(id):PEND.kind==='corridor'&&!man(id).rev&&alive(id));
+ let h=owned(HUMAN).map(id=>{const m=man(id),w=where(id);const dc=w.t==='seat'?DC[w.d]:'#777';
+  return `<div class="mc${pend&&ok(id)?' pick':''}${alive(id)?'':' dead'}" data-m="${id}" style="border-left-color:${dc}"><b>${m.ini} · ${esc(m.sn)}${m.medal?' '+'●'.repeat(m.medal):''}</b>${esc(locName(id))}${m.rev?'<span class="rb">REVEALED</span>':''}</div>`}).join('');
+ if(PEND&&PEND.kind==='corridor')h+=`<div class="mc blank pick" data-m="blank">The blank: stay silent</div>`;
+ $('#mine').innerHTML=`<div style="font-size:11px;color:#d8c9ad;width:100%">Your men (only you can see this):</div>`+h;
+}
+const IC_DEF='<svg viewBox="0 0 12 14" width="10" height="12" aria-label="Defer"><path d="M2 1h8M2 13h8M3 1c0 4 6 4 6 6s-6 2-6 6M9 1c0 4-6 4-6 6s6 2 6 6" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>';
+const IC_AMD='<svg viewBox="0 0 12 14" width="10" height="12" aria-label="Amend"><path d="M6 1v12M2.5 4.5L6 1l3.5 3.5M2.5 9.5L6 13l3.5-3.5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>';
+const RV={Either:['±1','pmv'],Support:['+1','pos'],Acclaim:['+1','pos'],Doubt:['−1','neg'],Abstain:['0','zero'],Defer:[IC_DEF,'def'],Amend:[IC_AMD,'amd']};
+function cardHTML(c,cls){
+ if(!c)return'';
+ const a=c.ag;const rv=RV[c.resp]||['','zero'];const hd=`<div class="h" style="background:${DC[c.d]};color:${DT[c.d]}">${DN[c.d].toUpperCase()}</div>`;
+ const fate=c.fate?`<div class="fate">Fate: ${c.fate}</div>`:'';
+ return `<div class="card ${cls||''}" data-cid="${c.id}"><div class="f">${hd}<div class="a"><b>${esc(a.t)}</b><span class="ad">${esc(a.d)}</span>${a.s?`<span class="as">${esc(a.s)}</span>`:''}</div><div class="r"><span class="rv ${rv[1]}">${rv[0]}</span><b>${c.resp==='Either'?'EITHER WAY':c.resp.toUpperCase()}</b><span class="rf">${esc(FLAV[c.d][c.resp]||'')}</span></div>${fate}</div><div class="b" style="background:repeating-linear-gradient(45deg,${DC[c.d]},${DC[c.d]} 7px,${DK[c.d]} 7px,${DK[c.d]} 13px)"></div></div>`;
+}
+function charCard(id){return{chr:true,id}}
+function charHTML(o,cls){
+ const back=`<div class="b" style="background:repeating-linear-gradient(-45deg,#7d1d1a,#7d1d1a 7px,#5a1311 7px,#5a1311 13px)"></div>`;
+ if(!o.id)return `<div class="card chr ${cls||''}"><div class="f" style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;color:#555">BLANK<br>(silent)</div>${back}</div>`;
+ const m=man(o.id),w=where(o.id);
+ return `<div class="card chr ${cls||''}"><div class="f"><div class="h" style="background:${w.t==='seat'?DC[w.d]:'#777'};color:${w.t==='seat'?DT[w.d]:'#fff'}">COMES FORWARD</div><div class="cn">${esc(m.name)}</div><div class="ct">${m.title?esc(m.title)+'<br><br>':''}${esc(locName(o.id))}</div></div>${back}</div>`;
+}
+function renderHand(){
+ const hEl=$('#hand');const me=P(HUMAN);const cs=me.hand.slice().sort((a,b)=>D.indexOf(CARDS[a].d)-D.indexOf(CARDS[b].d));
+ const W=hEl.clientWidth||500,n=cs.length,cw_=92;
+ const play=PEND&&(PEND.kind==='lead'||PEND.kind==='resp'||PEND.kind==='give');
+ const el=cs.map(cid=>!!(play&&PEND.cids.includes(cid)));
+ const avail=Math.max(60,W-cw_-40);const gaps=[];
+ if(n>1){const ne=el.slice(0,-1).filter(Boolean).length,no=n-1-ne;let narrow=Math.min(78,avail/(n-1)),wide=narrow;
+  if(play&&ne){wide=Math.min(98,(avail-no*10)/ne);narrow=no?Math.max(8,Math.min(narrow,(avail-wide*ne)/no)):0}
+  for(let i=0;i<n-1;i++)gaps.push(el[i]?wide:narrow)}
+ const total=gaps.reduce((a,b)=>a+b,0)+cw_;let x=Math.max(20,(W-total)/2);
+ const tilt=n>10?0.8:1.8;
+ let h='';
+ cs.forEach((cid,i)=>{const c=CARDS[cid];const can=el[i];const rot=(i-(n-1)/2)*tilt;const lift=Math.abs(i-(n-1)/2)*tilt*0.8;
+  h+=`<div class="hcw${play&&!can?' dim':''}${can?' can':''}${SEL===cid?' sel':''}" data-h="${cid}" style="left:${x}px;transform:translateY(${SEL===cid?-30:can?-14:lift}px) rotate(${SEL===cid||can?0:rot}deg);z-index:${SEL===cid?50:i}">${cardHTML(c,play?(PEND.kind==='lead'?'ag':'rs'):'')}</div>`;
+  x+=gaps[i]||0});
+ hEl.innerHTML=h;
+}
+// ===== table =====
+function clearTable(title,sub,d){
+ $('#th').innerHTML=(d?`<i style="background:${DC[d]}"></i>`:'')+`<span>${esc(title)}</span><span style="font-family:'PT Sans';letter-spacing:0;font-size:12px;color:#d8c9ad">${esc(sub||'')}</span>`;
+ $('#trow').innerHTML='';$('#tug').innerHTML='';$('#res').textContent='';
+}
+function res(t){$('#res').textContent=t;cap(t)}
+function nomChip(M){if(!M.ag)return'';const a=M.ag;let h='';
+ if(a.z.seat==='LINE'){const ld=lineDept();const d=ld||M.nom;if(d)h+=`<span class="nom" style="background:${DC[d]};color:${DT[d]}">Target department: ${DN[d]}</span> <span style="font-size:12px;color:#d8c9ad">${ld?'named by the Party line':'the line names nobody, so the chair chose it'}</span>`}
+ else if(a.x==='name'){const pl=samePlace(M);if(pl)h+=pl.t==='seat'?`<span class="nom" style="background:${DC[pl.d]};color:${DT[pl.d]}">Extra names must come from ${DN[pl.d]}</span>`:`<span class="nom" style="background:#5d5d66;color:#fff">Extra names must come from ${placeName(pl)}</span>`}
+ return h?`<div style="width:100%">${h}</div>`:''}
+async function stalinDeal(M){
+ if(!S.sdeck.length){S.sdeck=shuffle(S.sdisc);S.sdisc=[]}
+ const cid=S.sdeck.pop();if(!cid)return;M.scard=cid;
+ const slot=document.createElement('div');slot.className='tslot';slot.innerHTML=stalinHTML(CARDS[cid],'fd')+`<div class="who">Stalin</div>`;
+ $('#trow').appendChild(slot);M.sEl=slot;
+ if(S.rh&&man(S.rh).owner===HUMAN&&man(S.rh).rev){const c=CARDS[cid];slot.insertAdjacentHTML('beforeend',`<div class="peek">Your right hand (${man(S.rh).ini}) peeks: ${c.sv?c.sv+' ':''}${esc(c.txt)}</div>`);
+  cap(`Stalin's card is dealt face down. Your right hand, ${man(S.rh).name}, has seen it.`);}
+ else cap(`Stalin's card is dealt face down. He will speak last.`);
+ render();await wait(800);
+}
+async function stalinSpeak(M){
+ if(!M.scard||!M.sEl)return;const c=CARDS[M.scard];
+ $('#trow').appendChild(M.sEl);await wait(250);M.sEl.querySelector('.card').classList.remove('fd');M.sRevealed=true;
+ const pk=M.sEl.querySelector('.peek');if(pk)pk.remove();
+ M.plays.push({p:'S',cid:M.scard,resp:c.resp});
+ if(c.resp==='Defer')M.sDefer=true;
+ let frozen='';if(c.cold){const ids=coldVictims();S.stats.cold=(S.stats.cold||0)+1;S.stats.coldKill=(S.stats.coldKill||0)+ids.length;if(ids.length){flashTok(ids);await wait(500);ids.forEach(kill);for(const id of ids){const m=man(id);if(m.rev&&m.owner!=null)gsay(m.owner,'cold')}frozen=` ${ids.map(id=>man(id).sn+' ('+man(id).ini+')').join(' and ')} freeze${ids.length>1?'':'s'} to death.`}else frozen=' The camps are empty; nobody freezes this time.'}
+ cap(`Stalin: ${c.sv&&!c.cold?c.sv+' · ':''}${c.txt}`+frozen+(c.resp==='Defer'?' Nobody can overrule him.':''));tug();render();await wait(c.cold?2200:1500);
+}
+function stalinHTML(c,cls){
+ const col=c.cold?'#2f6f9f':c.resp==='Defer'?'#3d6b8a':c.sv&&c.sv[0]==='+'?'#2e8b57':c.sv&&c.sv[0]==='−'?'#c0392b':'#7d7d7d';
+ const big=c.cold?'❄':c.resp==='Defer'?IC_DEF.replace('width="10" height="12"','width="26" height="30"'):c.sv;
+ return `<div class="card scard ${cls||''}"><div class="f${c.txt.length>40?' sm':''}"><div class="sh">STALIN</div><div class="sbig" style="background:${col}">${big}</div><div class="stx">${esc(c.txt)}</div></div><div class="b" style="background:radial-gradient(circle at 50% 45%,#d4af37 0 9px,transparent 10px),repeating-linear-gradient(45deg,#7d1d1a,#7d1d1a 7px,#5a1311 7px,#5a1311 13px)"></div></div>`;
+}
+function tug(){const M=S.M;if(!M)return;let f='',a='';{const r=trialRung(M);document.querySelectorAll('.trk').forEach(el=>el.classList.toggle('on',r!=null&&+el.dataset.rung===r))}
+ for(const x of M.plays){if(x.resp==='Support')f+=v(1);if(x.resp==='Acclaim')f+=v(1);if(x.resp==='Doubt')a+=v(1,1)}
+ function v(n,ag){return `<span class="v" style="background:${ag?'#c0392b':'#27ae60'};${n>1?'width:22px':''}"></span>`}
+ const T=tally(M);
+ $('#tug').innerHTML=(M.scard&&!M.sRevealed?'<span style="color:#e8b4a8;margin-right:8px">Stalin has not spoken yet.</span>':'')+`<span>For</span><span class="side">${f||'–'}</span><span style="margin:0 6px">vs</span><span class="side">${a||'–'}</span><span>Against</span>`+(deferActive(M)?'<span style="margin-left:10px;color:#ffd84a">DEFERRED</span>':M.defer?'<span style="margin-left:10px;color:#9fd88a">Defer overruled</span>':'')+(T.fail&&M.ag.x!=='harsh'?'<span style="margin-left:10px;color:#e74c3c">failing</span>':'')+nomChip(M)+`<div class="fc">${esc(forecast(M))}</div>`;
+}
+// Long agenda text shrinks to fit above the response line, so nothing is ever cut off.
+function fitText(card){const a=card.querySelector('.a'),r=card.querySelector('.r');if(!a||!r||!card.clientHeight)return;
+ const els=[...a.querySelectorAll('b,.ad,.as')].filter(e=>getComputedStyle(e).display!=='none');
+ els.forEach(e=>e.style.fontSize='');const base=els.map(e=>parseFloat(getComputedStyle(e).fontSize));
+ let k=1;while(a.offsetTop+a.scrollHeight>r.offsetTop-2&&k>0.6){k-=0.04;els.forEach((e,i)=>e.style.fontSize=(base[i]*k).toFixed(2)+'px')}}
+{const q=new Set();let raf=0;new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes){if(n.nodeType!==1)continue;if(n.classList.contains('card'))q.add(n);n.querySelectorAll('.card').forEach(c=>q.add(c))}
+ if(q.size&&!raf)raf=requestAnimationFrame(()=>{raf=0;for(const c of q)fitText(c);q.clear()})}).observe(document.documentElement,{childList:true,subtree:true})}
+async function placeCard(c,p,who,mode,facedown,isAg){
+ const slot=document.createElement('div');slot.className='tslot';
+ const inner=c.chr?charHTML(c,'fd'):cardHTML(c,(isAg?'mid ':'tb ')+mode+(facedown?' fd':''));
+ slot.innerHTML=inner+`<div class="who">${esc(who||'')}</div>`;
+ $('#trow').appendChild(slot);
+ if(c.chr&&!facedown)slot.querySelector('.card').classList.remove('fd');
+ // fly from player chip / hand
+ let src=null;if(p===HUMAN)src=$('#hand');else if(p!=null)src=document.querySelector(`.pchip[data-p="${p}"]`);
+ if(src&&!window.__fast){const a=src.getBoundingClientRect(),b=slot.getBoundingClientRect();
+  slot.style.transition='none';slot.style.transform=`translate(${a.left+a.width/2-b.left-b.width/2}px,${a.top+a.height/2-b.top-b.height/2}px) scale(.6)`;
+  void slot.offsetWidth;slot.style.transition='';slot.style.transform='';}
+ await wait(450);
+ return slot;
+}
+// ===== preview =====
+function showPv(cid,el,btn){
+ const c=CARDS[cid];if(!c)return;const pv=$('#pv');
+ pv.innerHTML=cardHTML(c,'big '+(PEND&&PEND.kind==='lead'?'ag':PEND&&PEND.kind==='resp'?'rs':''))+(btn?`<button data-x="playsel">${esc(btn)}</button>`:'');
+ const r=el.getBoundingClientRect();pv.classList.add('on');
+ const pw=220;let left=Math.min(innerWidth-pw-8,Math.max(8,r.left+r.width/2-pw/2));let top=r.top-330-(btn?44:0);if(top<8)top=Math.max(8,r.bottom+8);
+ if(top+330>innerHeight)top=Math.max(8,innerHeight-370);
+ pv.style.left=left+'px';pv.style.top=top+'px';
+}
+function hidePv(){$('#pv').classList.remove('on')}
+document.addEventListener('mouseover',e=>{
+ if(SEL)return;const h=e.target.closest('[data-h]');const t=e.target.closest('#trow .card[data-cid],.linecard[data-cid]');
+ if(h)showPv(h.dataset.h,h);else if(t)showPv(t.dataset.cid,t);else hidePv();
+});
+document.addEventListener('click',e=>{
+ const x=e.target.closest('[data-x]');
+ if(x){const k=x.dataset.x;
+  if(k==='pause'){PAUSED=!PAUSED;x.textContent=PAUSED?'Resume':'Pause'}
+  if(k==='speed'){SPEED=SPEED===1?0.45:SPEED===0.45?1.8:1;x.textContent='Speed: '+(SPEED===1?'normal':SPEED<1?'fast':'slow')}
+  if(k==='rules')rulesScreen();
+  if(k==='chat'){TT.open=!TT.open;if(TT.open)TT.unread=0;renderChat()}
+  if(k==='new'){if(NET&&!confirm('Leave this online game?'))return;if(NET)ONL.leave();startScreen()}
+  if(k==='playsel'&&SEL&&PEND)PEND.res(SEL);
+  if(k==='skip'&&PEND)PEND.res(null);
+  if(k==='dir'&&PEND&&PEND.kind==='dir')PEND.res(+x.dataset.v);
+  if(k==='dept'&&PEND&&PEND.kind==='dept'&&PEND.opts.includes(x.dataset.d))PEND.res(x.dataset.d);
+  if(k==='reopen'&&PEND&&PEND.kind==='lead'&&PEND.reopen)PEND.res('REOPEN');
+  if(k==='start'){if(NET)ONL.leave();startGame()}
+  if(['online','solo','hostroom','joinroom','copylink','startroom','leaveroom'].includes(k))onlineClick(k,x);
+  if(k==='close'){$('#ov').classList.remove('on')}
+  if(k==='np'){CHOSEN=+x.dataset.n;document.querySelectorAll('.np button').forEach(b=>b.classList.toggle('on',b===x))}
+  return}
+ if(!PEND||PEND.kind!=='man'){const tk=e.target.closest('.tok');if(tk){showTip(tk.dataset.id,tk);return}}
+ hideTip();
+ if(!PEND)return;
+ const t=e.target.closest('.tok');
+ if(t&&PEND.kind==='man'&&PEND.ids.includes(t.dataset.id)){PEND.res(t.dataset.id);return}
+ const h=e.target.closest('[data-h]');
+ if(h&&(PEND.kind==='lead'||PEND.kind==='resp'||PEND.kind==='give')&&PEND.cids.includes(h.dataset.h)){
+  if(SEL===h.dataset.h){PEND.res(SEL);return}
+  SEL=h.dataset.h;renderHand();const el=document.querySelector(`[data-h="${SEL}"]`);showPv(SEL,el,PEND.kind==='lead'?'Propose this agenda':PEND.kind==='give'?'Hand this over, face down':`Play: ${CARDS[SEL].resp.toUpperCase()}`);return}
+ const m=e.target.closest('[data-m]');
+ if(m&&(PEND.kind==='corridor'||PEND.kind==='reveal')){const id=m.dataset.m==='blank'?null:m.dataset.m;
+  if(PEND.kind==='reveal'&&!PEND.ids.includes(id))return;if(PEND.kind==='corridor'&&id&&(man(id).rev||!alive(id)))return;PEND.res(id);return}
+ const pl=e.target.closest('.pile');
+ if(pl&&PEND.kind==='deck'&&canDraw(pl.dataset.d)){PEND.res(pl.dataset.d);return}
+ const pc=e.target.closest('.pchip');
+ if(pc&&PEND.kind==='player'){PEND.res(+pc.dataset.p);return}
+ if(!e.target.closest('#pv')&&SEL){SEL=null;hidePv();renderHand()}
+});
+const _render=render;
+render=function(){_render();if(PEND&&PEND.kind==='man'&&PEND.allowNone&&!$('#cap [data-x=skip]')){$('#cap').insertAdjacentHTML('beforeend',' <button class="btn" data-x="skip">Skip</button>')}};
+const _render2=render;render=function(){_render2();if(PEND&&PEND.kind==='dir'&&!$('#cap [data-x=dir]')){$('#cap').insertAdjacentHTML('beforeend',' '+[-1,1].map((v,i)=>`<button class="btn" data-x="dir" data-v="${v}" style="background:#7b4fa0;border:none;font-weight:700;margin:3px 3px 0 0">${PEND.labels[i]}</button>`).join(''))}if(PEND&&PEND.kind==='dept'&&!$('#cap [data-x=dept]')){$('#cap').insertAdjacentHTML('beforeend',' '+PEND.opts.map(d=>`<button class="btn" data-x="dept" data-d="${d}" style="background:${DC[d]};color:${DT[d]};border:none;font-weight:700;margin:3px 3px 0 0">${DN[d]}</button>`).join(''))}if(PEND&&PEND.kind==='lead'&&PEND.reopen&&!$('#cap [data-x=reopen]')){$('#cap').insertAdjacentHTML('beforeend',' <button class="btn" data-x="reopen" style="background:#ffd84a;color:#2a1d17;border:none;font-weight:700">Reopen the deferred agenda</button>')}};
+
+// ================= ONLINE PLAY =================
+// Every player's browser runs this same game from the same seed. Only decisions travel: each decision gets a number,
+// in the order the game asks for it, and whoever makes it writes it to the room. The host's browser decides for the
+// computer seats. Because the rules run in every browser, any tweak to the rules or cards applies online automatically.
+// Someone who reloads replays the room's list of decisions and catches up.
+const FB_CONFIG={apiKey:"AIzaSyCw7Fz1zSK0lujBfkv6clY3kwBdwIKryuA",authDomain:"the-regime-26978.firebaseapp.com",databaseURL:"https://the-regime-26978-default-rtdb.firebaseio.com",projectId:"the-regime-26978",storageBucket:"the-regime-26978.firebasestorage.app",messagingSenderId:"814859846908",appId:"1:814859846908:web:1467c7a47566f9c69bc379"};
+const FB_SDK="https://www.gstatic.com/firebasejs/10.12.2/";
+const COMPNAMES=['Masha','Pyotr','Sasha','Olga','Ivan','Anya'];
+let NET=null,DECN=0;const NET_LATE={};
+function stateHash(){if(!S)return'';const t=S.round+'|'+D.map(d=>S.seats[d].join(',')).join(';')+'|'+S.lub.join(',')+'|'+S.gulag.join(',')+'|'+S.players.map(p=>p.hand.join('.')).join(',')+'|'+D.map(d=>S.decks[d].length).join(',');
+ let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return(h>>>0).toString(36)}
+// A move in the shared log is either a decision or a trade that cut in at that point (ENV). Trades are agreed in the
+// chat whenever players like; the first browser to notice one writes it into the log at the current move, and
+// every browser then carries it out there, even in the middle of someone's turn, before that turn is asked again.
+const ENV='__tr';let SETTLING=false,LOCKTR=0;
+function pendingTrades(){if(!S||S.over)return[];const done=S.tradesDone||[];
+ return Object.values(TT.trades).filter(t=>t&&t.st==='agreed'&&!done.includes(t.id)).sort((a,b)=>a.id<b.id?-1:1).map(t=>({id:t.id,from:t.from,to:t.to,give:t.give,get:t.get}))}
+const canCut=()=>!SETTLING&&!LOCKTR&&S&&!S.over;
+function cancelAsk(){if(PEND){PEND=null;SEL=null;hidePv();render()}}
+async function oneDecision(k,p,ui,ai,waitMsg){
+ AIC=null;
+ if(!NET){
+  if(p!==HUMAN)return ai();
+  if(!canCut())return await ui();
+  return await new Promise(res=>{let done=false;
+   const off=TT.onAgreed(()=>{if(done||!canCut()||!pendingTrades().length)return;done=true;off();cancelAsk();res({[ENV]:1,l:pendingTrades()})});
+   ui().then(v=>{if(done)return;done=true;off();res(v)})})}
+ const h=stateHash();
+ if(NET.moves.has(k))return NET.take(k,h);
+ const env=()=>({[ENV]:1,l:pendingTrades()});
+ if(canCut()&&pendingTrades().length)return await NET.claim(k,'T',env(),h);
+ let off=()=>{};const cut=new Promise(r=>{off=TT.onAgreed(async()=>{if(!canCut()||!pendingTrades().length||NET.moves.has(k))return;r(await NET.claim(k,'T',env(),h))})});
+ try{
+  if(p===HUMAN){const first=await Promise.race([ui().then(v=>({v})),NET.wait(k).then(w=>({w})),cut.then(w=>({w}))]);
+   if('v' in first){const v=await NET.claim(k,p,first.v,h);if(v&&v[ENV])cancelAsk();return v}
+   cancelAsk();return NET.take(k,h,first.w)}
+  if(!NET.humans.includes(p)){ // a computer seat: the host decides; if the host is slow (a locked phone), anyone may
+   if(!NET.host){const got=await Promise.race([NET.wait(k),cut,new Promise(r=>setTimeout(()=>r(NET_LATE),5000))]);if(got!==NET_LATE)return NET.take(k,h,got)}
+   return await NET.claim(k,p,ai(),h)}
+  if(waitMsg){cap(waitMsg);render()}
+  NET.waitingFor=p;onlineBar();const v=await Promise.race([NET.wait(k),cut]);NET.waitingFor=null;onlineBar();return NET.take(k,h,v)
+ }finally{off()}}
+// one decision, made by seat p: ui() asks this browser's player, ai() decides for a computer seat; a trade may cut in first
+// still(): checked again after a trade lands; if the decision no longer makes sense (he traded away the card he was
+// about to play, or a trade filled his hand before a draw), decide() returns SKIP and the caller moves on
+const SKIP={skip:1};
+async function decide(p,ui,ai,waitMsg,still){
+ for(;;){
+  if(!NET&&canCut()){const l=pendingTrades();if(l.length){await runTrades(l);if(still&&!still())return SKIP;continue}}
+  aiTradeThink();
+  const r=await oneDecision(DECN++,p,ui,ai,waitMsg);
+  if(r&&r[ENV]){await runTrades(r.l);if(still&&!still())return SKIP;continue}
+  return r}}
+// several decisions made at the same time (the corridor): everyone chooses at once; trades wait until it's over
+async function decideAll(ps,mk){if(!NET&&canCut()){const l=pendingTrades();if(l.length)await runTrades(l)}
+ LOCKTR++;try{const k0=DECN;DECN+=ps.length;return await Promise.all(ps.map((p,i)=>{const[ui,ai,w]=mk(p);return oneDecision(k0+i,p,ui,ai,w)}))}finally{LOCKTR--}}
+function catchingUp(){return !!NET&&DECN<NET.known}
+
+// --- the Firebase transport (anonymous sign-in, like the classic version) ---
+const FireB={
+ async init(){const load=f=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=FB_SDK+f;s.onload=res;s.onerror=()=>rej(new Error("couldn't load "+f));document.head.appendChild(s)});
+  if(!window.firebase){await load('firebase-app-compat.js');await Promise.all([load('firebase-auth-compat.js'),load('firebase-database-compat.js')])}
+  if(!firebase.apps.length)firebase.initializeApp(FB_CONFIG);await firebase.auth().signInAnonymously();this.db=firebase.database()},
+ get(p){return this.db.ref(p).get().then(s=>s.val())},
+ set(p,v){return this.db.ref(p).set(v)},
+ update(p,o){return this.db.ref(p).update(o)},
+ listen(p,cb){const r=this.db.ref(p),f=s=>cb(s.val());r.on('value',f);return()=>r.off('value',f)},
+ added(p,cb){const r=this.db.ref(p),f=s=>cb(s.key,s.val());r.on('child_added',f);return()=>r.off('child_added',f)},
+ claim(p,fn){return this.db.ref(p).transaction(fn).then(r=>({ok:r.committed,v:r.snapshot.val()}))}};
+// --- a stand-in for Firebase when testing in several tabs on one machine (?fake=1): tabs share one tree ---
+const FakeB={tree:{},ls:[],als:[],
+ init(){this.ch=new BroadcastChannel('regime2-fake');this.ch.onmessage=e=>this.recv(e.data);this.ch.postMessage({op:'hello'});return new Promise(r=>setTimeout(r,250))},
+ recv(m){if(m.op==='hello'){this.ch.postMessage({op:'full',tree:this.tree});return}
+  if(m.op==='full'){if(!Object.keys(this.tree).length&&m.tree&&Object.keys(m.tree).length){this.tree=m.tree;this.fire('')}return}
+  this.put(m.p,m.v);this.fire(m.p,m.v)},
+ parts:p=>p.split('/').filter(Boolean),
+ at(p){let n=this.tree;for(const k of this.parts(p)){if(n==null||typeof n!=='object')return null;n=n[k]}return n===undefined?null:n},
+ put(p,v){const ks=this.parts(p);let n=this.tree;for(const k of ks.slice(0,-1)){if(n[k]==null||typeof n[k]!=='object')n[k]={};n=n[k]}
+  const l=ks[ks.length-1];if(v==null)delete n[l];else n[l]=JSON.parse(JSON.stringify(v))},
+ fire(p){for(const l of this.ls.slice())if(p===''||l.p===p||l.p.startsWith(p+'/')||p.startsWith(l.p+'/')){const j=JSON.stringify(this.at(l.p));if(j!==l.j){l.j=j;l.cb(JSON.parse(j))}}
+  for(const l of this.als)if(p===''||p===l.p||p.startsWith(l.p+'/')||l.p.startsWith(p+'/')){const o=this.at(l.p)||{};for(const k of Object.keys(o))if(!l.seen.has(k)){l.seen.add(k);l.cb(k,o[k])}}},
+ w(p,v){this.put(p,v);this.ch.postMessage({p,v});this.fire(p)},
+ get(p){return Promise.resolve(JSON.parse(JSON.stringify(this.at(p))))},
+ set(p,v){this.w(p,v);return Promise.resolve()},
+ update(p,o){for(const k in o)this.w(p+'/'+k,o[k]);return Promise.resolve()},
+ listen(p,cb){const l={p,cb};this.ls.push(l);setTimeout(()=>{if(l.j===undefined){l.j=JSON.stringify(this.at(p));cb(JSON.parse(l.j))}},0);return()=>{this.ls=this.ls.filter(x=>x!==l)}},
+ added(p,cb){const l={p,cb,seen:new Set()};this.als.push(l);setTimeout(()=>this.fire(p),0);return()=>{this.als=this.als.filter(x=>x!==l)}},
+ // a claim is a transaction, as on Firebase: tabs take turns (a shared lock) and agree through one shared store
+ claim(p,fn){const run=()=>{const k='fakeb:'+p,raw=localStorage.getItem(k),cur=raw!=null?JSON.parse(raw):this.at(p);const v=fn(JSON.parse(JSON.stringify(cur)));
+   if(v===undefined){if(raw!=null&&JSON.stringify(this.at(p))!==raw){this.put(p,cur);this.fire(p)}return{ok:false,v:cur}}
+   localStorage.setItem(k,JSON.stringify(v));this.w(p,v);return{ok:true,v}};
+  return navigator.locks?navigator.locks.request('fakeb',run):Promise.resolve(run())}};
+
+// --- rooms ---
+const ONL={B:null,code:null,meta:null,seats:{},offs:[],fake:false,started:false,
+ q:new URLSearchParams(location.search),
+ cid:(()=>{const q=new URLSearchParams(location.search);if(q.get('cid'))return q.get('cid');const r=()=>Math.random().toString(36).slice(2,10);try{let c=sessionStorage.getItem('regime2-cid');if(!c){c=r();sessionStorage.setItem('regime2-cid',c)}return c}catch(e){return r()}})(),
+ R(p){return'rooms/'+this.code+(p?'/'+p:'')},
+ link(){return location.origin+location.pathname+'?room='+this.code+(this.fake?'&fake=1':'')},
+ setURL(code){try{const q=new URLSearchParams(location.search);['host','code','startwhen'].forEach(k=>q.delete(k));if(code)q.set('room',code);else q.delete('room');const t=q.toString();history.replaceState(null,'',location.pathname+(t?'?'+t:''))}catch(e){}},
+ name(){try{return this.q.get('name')||localStorage.getItem('regime2-name')||''}catch(e){return''}},
+ saveName(n){try{localStorage.setItem('regime2-name',n)}catch(e){}},
+ mySeat(){const src=this.meta&&this.meta.lineup||this.seats;for(const i in src)if(src[i]&&src[i].cid===this.cid)return +i;return null},
+ adopt(code){if(this.q.get('cid')||this.q.has('fake'))return;try{const c=localStorage.getItem('regime2-room-'+code);if(c){this.cid=c;sessionStorage.setItem('regime2-cid',c)}}catch(e){}},
+ remember(){try{localStorage.setItem('regime2-room-'+this.code,this.cid)}catch(e){}},
+ async connect(){if(this.B)return;this.fake=this.q.has('fake');const B=this.fake?FakeB:FireB;await B.init();this.B=B},
+ newCode(){const L='ABCDEFGHJKLMNPQRSTUVWXYZ';let c='';for(let i=0;i<5;i++)c+=L[Math.floor(Math.random()*L.length)];return c},
+ async host(name,np){await this.connect();this.code=this.q.get('code')||this.newCode();
+  await this.B.set(this.R(),{meta:{ver:GAME_VER,np,status:'lobby',host:this.cid,created:Date.now()},seats:{0:{cid:this.cid,name}}});
+  this.setURL(this.code);this.remember();this.watch()},
+ async join(code,name){await this.connect();this.code=code;let meta=null;for(let t=0;t<6&&!meta;t++){meta=await this.B.get(this.R('meta'));if(!meta)await new Promise(r=>setTimeout(r,500))}
+  if(!meta)return lobbyMsg(`There is no room called ${code}. Check the code.`);
+  if(meta.ver!==GAME_VER)return lobbyMsg('This room was made with a different version of the game. Refresh this page; if that does not help, ask the host to refresh and make a new room.');
+  this.setURL(code);
+  const seats=(await this.B.get(this.R('seats')))||{};for(const i in seats)if(seats[i]&&seats[i].cid===this.cid){this.watch();return}
+  if(meta.lineup&&Object.values(meta.lineup).some(x=>x&&x.cid===this.cid)){this.watch();return}
+  if(meta.status!=='lobby')return lobbyMsg('That game has already started.');
+  for(let i=1;i<meta.np;i++){const r=await this.B.claim(this.R('seats/'+i),cur=>cur?undefined:{cid:this.cid,name});if(r.ok){this.remember();this.watch();return}}
+  lobbyMsg('That room is full.')},
+ watch(){this.offs.forEach(f=>f());this.offs=[
+  this.B.listen(this.R('meta'),m=>{this.meta=m;this.update()}),
+  this.B.listen(this.R('seats'),s=>{this.seats=s||{};this.update()})]},
+ update(){const m=this.meta;if(!m)return;
+  if(m.status==='playing'){if(!this.started&&m.lineup&&this.mySeat()!=null)this.begin();else if(!this.started&&m.lineup&&this.mySeat()==null)lobbyMsg('That game has already started without you.');return}
+  if(!this.started)roomScreen()},
+ async start(){if(!this.meta||this.meta.host!==this.cid)return;const seats=(await this.B.get(this.R('seats')))||{};
+  const lineup={};for(let i=0;i<this.meta.np;i++){const s=seats[i];if(s)lineup[i]={cid:s.cid,name:s.name}}
+  await this.B.update(this.R('meta'),{lineup,seed:Math.floor(Math.random()*2147483647),status:'playing'})},
+ async begin(){this.started=true;const m=this.meta,np=m.np,me=this.mySeat();
+  const L=m.lineup||{};const humans=[],names=[];for(let i=0;i<np;i++){const s=L[i];if(s){humans.push(i);names.push(i===me?'You':s.name)}else names.push(COMPNAMES[i])}
+  const known=(await this.B.get(this.R('moves')))||{};
+  NET={code:this.code,me,host:m.host===this.cid,humans,moves:new Map(),hashes:new Map(),waiters:{},known:0,desync:null,
+   put(k,p,v,h){this.moves.set(k,v);this.known=Math.max(this.known,k+1);ONL.B.set(ONL.R('moves/'+k),{p,h,v:JSON.stringify(v===undefined?null:v)})},
+   got(k,o){if(this.moves.has(k))return;const v=JSON.parse(o.v);this.moves.set(k,v);this.hashes.set(k,o.h);this.known=Math.max(this.known,k+1);const w=this.waiters[k];if(w){delete this.waiters[k];w(v)}},
+   // the first answer written for a computer seat wins; everyone uses that one
+   async claim(k,p,v,h){const o={p,h,v:JSON.stringify(v===undefined?null:v)};const r=await ONL.B.claim(ONL.R('moves/'+k),cur=>cur?undefined:o);
+    if(r.ok){this.moves.set(k,v);this.known=Math.max(this.known,k+1);return v}
+    const w=r.v||o;this.got(k,w);return this.moves.get(k)},
+   wait(k){return this.moves.has(k)?Promise.resolve(this.moves.get(k)):new Promise(r=>{this.waiters[k]=r})},
+   take(k,h,v){const theirs=this.hashes.get(k);if(theirs&&h&&theirs!==h&&!this.desync){this.desync=k;document.body.dataset.desync=k;onlineBar()}return v!==undefined?v:this.moves.get(k)}};
+  for(const k in known)NET.got(+k,known[k]);
+  this.offs.push(this.B.added(this.R('moves'),(k,o)=>NET&&NET.got(+k,o)));
+  TT.reset();this.offs.push(this.B.added(this.R('chat'),(k,o)=>TT.got(o)));this.offs.push(this.B.listen(this.R('trades'),v=>{TT.trades=v||{};TT.changed()}));
+  HUMAN=me;CHOSEN=np;
+  startGame({seed:m.seed,names,humans});
+ },
+ leave(){this.offs.forEach(f=>f());this.offs=[];this.code=null;this.meta=null;this.seats={};this.started=false;NET=null;HUMAN=0;this.setURL(null);onlineBar()}};
+const GAME_VER=(()=>{const t=(document.currentScript&&document.currentScript.textContent)||'';let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return(h>>>0).toString(36)})();
+
+function lobbyMsg(t){const e=$('#lerr');if(e)e.textContent=t;else{$('#ovb').innerHTML=`<h1>PLAY ONLINE</h1><p class="lerr">${esc(t)}</p><p><button class="go" data-x="online">Back</button> <button class="btn" data-x="solo">Play the computer instead</button></p>`;$('#ov').classList.add('on')}}
+function onlineScreen(){
+ $('#ovb').innerHTML=`<h1>PLAY ONLINE</h1><p>Play with friends on their own phones or computers. One person hosts and sends the link; the computer plays any empty seat.</p>
+<p><label class="lf">Your name <input id="lname" maxlength="16" value="${esc(ONL.name())}" autocomplete="nickname"></label></p>
+<h2>Host a game</h2><p>How many seats at the table?</p><div class="np">${[3,4,5,6].map(n=>`<button data-x="np" data-n="${n}" class="${n===CHOSEN?'on':''}">${n}</button>`).join('')}</div>
+<p><button class="go" data-x="hostroom">Host a room</button></p>
+<h2>Or join one</h2><p><label class="lf">Room code <input id="lcode" maxlength="5" autocapitalize="characters" autocomplete="off" placeholder="ABCDE"></label> <button class="btn" data-x="joinroom">Join</button></p>
+<p class="lerr" id="lerr"></p><p><button class="btn" data-x="solo">Back</button></p>`;
+ $('#ov').classList.add('on')}
+function readName(){const n=(($('#lname')||{}).value||'').replace(/\s+/g,' ').trim().slice(0,16);if(!n){lobbyMsg('Type your name first.');return null}ONL.saveName(n);return n}
+function roomScreen(){const m=ONL.meta;if(!m)return;const me=ONL.mySeat(),host=m.host===ONL.cid;
+ let rows='';for(let i=0;i<m.np;i++){const s=ONL.seats[i];rows+=`<tr><td><span class="dot" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${PCOL[i]}"></span> Seat ${i+1}</td><td>${s?esc(s.name)+(i===me?' (you)':'')+(s.cid===m.host?' · host':''):'<i>computer, unless someone joins</i>'}</td></tr>`}
+ $('#ovb').innerHTML=`<h1>ROOM ${esc(ONL.code)}</h1><p>Send this link to the people you want to play with:</p>
+<p><input id="llink" readonly value="${esc(ONL.link())}" style="width:100%"></p><p><button class="btn" data-x="copylink">Copy link</button></p>
+<table class="fin">${rows}</table>
+<p>${host?'Start when everyone is in. Empty seats are played by the computer.':'Waiting for the host to start the game…'}</p>
+<p>${host?'<button class="go" data-x="startroom">Start the game</button> ':''}<button class="btn" data-x="leaveroom">Leave the room</button></p><p class="lerr" id="lerr"></p>`;
+ $('#ov').classList.add('on')}
+function joinScreen(code){
+ $('#ovb').innerHTML=`<h1>JOIN ROOM ${esc(code)}</h1><p><label class="lf">Your name <input id="lname" maxlength="16" value="${esc(ONL.name())}" autocomplete="nickname"></label></p>
+<p><button class="go" data-x="joinroom" data-code="${esc(code)}">Join</button> <button class="btn" data-x="solo">Play the computer instead</button></p><p class="lerr" id="lerr"></p>`;
+ $('#ov').classList.add('on')}
+// a thin line under the caption in online games: the room, who we are waiting for, and a warning if browsers disagree
+function onlineBar(){let b=$('#netbar');if(!NET){if(b)b.remove();return}
+ document.body.dataset.net=DECN+'/'+NET.known+'/'+NET.waitingFor;
+ if(!b){b=document.createElement('div');b.id='netbar';document.body.appendChild(b)}
+ const w=NET.waitingFor!=null&&S?` · waiting for ${esc(P(NET.waitingFor).name)}`:'';
+ b.innerHTML=NET.desync!=null?`Room ${esc(NET.code)} · <b>out of step with the other players</b>: refresh the page to catch up.`:`Room ${esc(NET.code)} · online${w}`;
+ b.classList.toggle('bad',NET.desync!=null)}
+async function onlineClick(k,x){try{
+ if(k==='online'){onlineScreen();return}
+ if(k==='solo'){ONL.leave();startScreen();return}
+ if(k==='hostroom'){const n=readName();if(!n)return;$('#ovb').innerHTML='<h1>PLAY ONLINE</h1><p>Setting up a room…</p>';await ONL.host(n,CHOSEN);return}
+ if(k==='joinroom'){const n=readName();if(!n)return;const code=(x.dataset.code||($('#lcode')||{}).value||'').toUpperCase().replace(/[^A-Z]/g,'');if(code.length!==5)return lobbyMsg('Room codes are five letters.');$('#ovb').innerHTML='<h1>PLAY ONLINE</h1><p>Joining…</p>';await ONL.join(code,n);return}
+ if(k==='copylink'){const t=ONL.link();try{await navigator.clipboard.writeText(t);x.textContent='Copied'}catch(e){const i=$('#llink');if(i){i.select();document.execCommand&&document.execCommand('copy')}x.textContent='Copied'}return}
+ if(k==='startroom'){await ONL.start();return}
+ if(k==='leaveroom'){ONL.leave();startScreen();return}
+}catch(e){console.error(e);lobbyMsg('Could not reach the online service: '+(e&&e.message||e))}}
+async function onlineBoot(){const code=(ONL.q.get('room')||'').toUpperCase().replace(/[^A-Z]/g,'');
+ if(ONL.q.has('host')){CHOSEN=+ONL.q.get('host')||4;await ONL.host(ONL.name()||'Host',CHOSEN);
+  const need=+(ONL.q.get('startwhen')||1);const t0=Date.now();const iv=setInterval(()=>{const n=Object.values(ONL.seats||{}).filter(Boolean).length;if(n>=need||Date.now()-t0>20000){clearInterval(iv);ONL.start()}},200);return true}
+ if(!code)return false;
+ try{await ONL.connect();ONL.code=code;ONL.adopt(code);let meta=null;for(let t=0;t<6&&!meta;t++){meta=await ONL.B.get(ONL.R('meta'));if(!meta)await new Promise(r=>setTimeout(r,500))}const seats=(await ONL.B.get(ONL.R('seats')))||{};
+  const mine=Object.values(seats).some(s=>s&&s.cid===ONL.cid)||!!(meta&&meta.lineup&&Object.values(meta.lineup).some(s=>s&&s.cid===ONL.cid));
+  if(mine){ONL.watch();return true}
+  if(ONL.q.get('name')){await ONL.join(code,ONL.q.get('name'));return true}
+  if(!meta){lobbyMsg(`There is no room called ${code}.`);return true}
+  joinScreen(code)}catch(e){console.error(e);lobbyMsg('Could not reach the online service: '+(e&&e.message||e))}
+ return true}
+
+// ================= SCREENS =================
+let CHOSEN=4;
+function startScreen(){
+ $('#ovb').innerHTML=`<h1>THE REGIME</h1><p>Moscow, 1936. Survive the Terror.</p><p>How many players at the table? You play against the computer.</p><div class="np">${[3,4,5,6].map(n=>`<button data-x="np" data-n="${n}" class="${n===CHOSEN?'on':''}">${n}</button>`).join('')}</div><p><button class="go" data-x="start">Start the game</button> &nbsp; <button class="btn" data-x="rules">Rules</button></p><h2>Play with friends</h2><p>Each person plays on their own phone or computer; the computer fills any empty seat.</p><p><button class="go" data-x="online">Play online</button></p>`;
+ $('#ov').classList.add('on');
+}
+function rulesScreen(){
+ $('#ovb').innerHTML=`<h1>HOW A ROUND WORKS</h1>
+<p>Everyone secretly owns six men. Who owns whom comes out slowly. Survival is the point.</p>
+<h2>1 · The corridor</h2><p>Everyone lays one card face down: one of his men, or the blank. They flip together, and anyone who came forward is revealed for good. In the first round the opening reveal is the corridor.</p>
+<h2>2 · Five meetings</h2><p>Propaganda, NKVD, Industry, Red Army, Judiciary, in that order. A department meets only if someone has a revealed man in it. The owner of its highest revealed man chairs and goes first, then play goes clockwise. If you hold a card of that colour, you must play exactly one.</p><p><b>The Party line</b> is set by Propaganda: its exposures name a department, and “Disgraced in Pravda” turns the line on the disgraced man's department. Many cards in the other decks follow it, above all NKVD arrests and the Judiciary's Rehabilitation. <b>The Order of Lenin</b> stops one arrest; a man can wear only one.</p>
+<p>The chair's card is read as an <b>agenda</b> (top left). Everyone else's card is read as a <b>response</b> (bottom right).</p>
+<h2>3 · The vote</h2><p>The vote only decides whether the agenda passes. Every response card shows its voice: <b>+1</b> Support, <b>+1</b> Acclaim, <b>−1</b> Doubt, <b>0</b> Abstain, and the rare <b>±1</b> Either Way, whose sign you choose when you play it. Stalin's card counts too. Add them up: zero or more and it passes, below zero it fails. What happens is printed on the agenda: how many men, which department, which sentence. A trial that fails leaves its prisoners waiting in the Lubyanka. <b>Acclaim</b> (rare) also overrules a Defer. <b>Amend</b> (rare) takes one man off the agenda and puts any other man it could name in his place. On a card that names a place (a bottom seat, a head, the front of the Gulag queue) it moves that place one step along the line: one seat up, one seat down, or the next man in the queue. <b>Defer</b> postpones the agenda to the department's next meeting, unless someone plays an Acclaim. Abstain says nothing.</p>
+<h2>Stalin's chair</h2><p>At every meeting a card from Stalin's own small deck is dealt face down to his chair, and turned over after everyone else has spoken. It is pure weight: +1, 0 or −1 on the scales, like any other voice, and it never names anyone. His Defer cannot be overruled, not even by an Acclaim. Once the man in Stalin's right-hand seat has come forward, his owner may look at Stalin's card before each meeting.</p>
+<p><b>Stalin's word comes first.</b> His card takes effect before the agenda is carried out. A card that names a place (the first prisoner in the Gulag queue, the head of a department) then acts on whoever is in that place. A man the chair picked who has died or been moved meanwhile is beyond its reach: the order arrives too late.</p>
+<h2>4 · Prisons</h2><p><b>At the start</b>, six men who belong to nobody (white on black) are already in place: Zinoviev and Bakayev wait in the Lubyanka, Zalutsky and Gai are in the Gulag (Zalutsky at the front of the queue), Trotsky is in exile, and the murdered Kirov lies in the Mausoleum, taking one of its five places. They score for no one, but every card can reach them from the first turn.</p><p><b>The Mausoleum</b> holds five honoured dead, and they cost their owners nothing at the end. Men killed in service go straight there: the Magnitogorsk “accident”, killed in action in Spain, fallen on the border (the last two are genuine accidents, so nobody votes on them). Propaganda's <i>Revise the Short Course</i> moves a dead man either way: into the Mausoleum from the grave, or out of it back into the grave. Men killed in exile cannot be honoured.</p><p><b>Tupolev's bureau:</b> at every Industry meeting, before the agenda, whoever chairs it may move one Gulag prisoner into the sharashka, if it has a free place. No vote. The sharashka holds three: when a card or a sentence brings in a fourth man, the man held there longest has finished his project and goes back to Industry's bottom seat, where he can be arrested again.</p><p>Arrested men wait in the Lubyanka until a trial. Sentences, mildest first, as shown on the track under the Lubyanka: the sharashka (safe, for now), the Gulag (alive, and may come back), the White Sea Canal (alive for now) and the firing squad. During a trial the current sentence glows on the track. The camps are deadlier than the Lubyanka. <b>The Gulag is cold:</b> three cards in Stalin's deck kill the man held longest in the Gulag and the man furthest along the Canal when they are turned over. <b>The Canal never stops:</b> it moves one place along at the end of every round, and whenever an agenda pushes the work; whoever is pushed off the end dies. A new prisoner always starts at the first place.</p>
+<h2>5 · Drawing</h2><p>At the end of the round everyone draws back up to fifteen, one card at a time, choosing the deck in the open. Whoever chaired the Judiciary decides who draws first.</p>
+<h2>The end</h2><p>The blue NKVD deck is the clock and is never reshuffled: it holds ten cards per player. When its last card is drawn (or burned), the round finishes and everyone plays one final round, like the last turn in Ticket to Ride. Nobody draws after it, and then the Terror ends. </p><h2>Scoring</h2><p>Survival is survival. Every one of your men still alive at the end scores 1 point, free or in any prison or camp. Every one who died costs you 1 point, unless he lies in the Mausoleum (0). Most points wins; a tie is shared.</p>
+<h2>The cards</h2><p>220 in all: Propaganda, Industry, Red Army and Judiciary 36 each (their discards are reshuffled when a deck runs out), the blue NKVD deck 60 (ten per player are used), and Stalin's 16.</p>
+<h2>Table talk and trades</h2><p>The Chat button opens table talk for everyone at the table. You can offer anyone a trade there: so many cards of these colours for so many of those. Only the colours are binding. Whatever you promise about the cards themselves is just talk, and they change hands face down the moment the offer is accepted, even in the middle of a vote, so you find out afterwards whether you were cheated. No hand may ever hold more than fifteen cards, not even for a moment. Unanswered offers lapse at the end of the round. Computer players make and answer offers too, and the sly ones hand over their worst cards.</p>
+<h2>The computer players</h2><p>Each has a temperament: the zealot, the survivor, the schemer, the avenger or the opportunist. They remember who came after their men, gang up on whoever seems to be surviving best, and watch the votes: whoever defends a man probably owns him. So they sometimes vote against their own man when it would pass anyway. You find out who was which at the end.</p>
+<p style="color:#d8c9ad;font-size:13px">Playtest safeguard: if the NKVD does not meet in a round, one blue card is burned, so the game cannot stall forever.</p>
+<p><button class="go" data-x="close">Close</button></p>`;
+ $('#ov').classList.add('on');
+}
+function endScreen(){
+ S.over=true;render(); // the board behind the overlay now shows every man's owner
+ let rows='';const sc=[];
+ for(const p of S.players){const ids=owned(p.i);const f=ids.filter(isFree),pr=ids.filter(id=>alive(id)&&!isFree(id)),dd=ids.filter(id=>!alive(id)),hon=dd.filter(id=>where(id).t==='maus');
+  sc.push({p,pts:f.length+pr.length-(dd.length-hon.length),row:pts=>`<td><span class="dot" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${PCOL[p.i]}"></span> <b>${esc(p.name)}</b><div style="font:700 18px Oswald,sans-serif;margin-top:2px">${pts>0?'+':''}${pts}</div></td><td>${f.map(id=>esc(man(id).sn)).join(', ')||'–'}</td><td>${pr.map(id=>esc(man(id).sn)+' ('+locName(id).replace('the ','')+')').join(', ')||'–'}</td><td>${dd.map(id=>esc(man(id).sn)+(where(id).t==='maus'?' (Mausoleum, 0)':'')).join(', ')||'–'}</td>`})}
+ sc.sort((a,b)=>b.pts-a.pts);const top=sc[0].pts,win=sc.filter(x=>x.pts===top).map(x=>esc(x.p.name));
+ for(const x of sc)rows+=`<tr${x.pts===top?' style="background:rgba(212,175,55,.14)"':''}>${x.row(x.pts)}</tr>`;
+ const winTxt=win.length>1?`${win.slice(0,-1).join(', ')} and ${win[win.length-1]} share the win with ${top} points.`:`${win[0]} ${win[0]==='You'?'survive':'survives'} the Terror best, with ${top} point${Math.abs(top)===1?'':'s'}.`;
+ const free=Object.keys(S.men).filter(isFree).length;
+ $('#ovb').innerHTML=`<h1>THE TERROR IS OVER</h1><p>${S.round} rounds. ${free} of ${Object.keys(S.men).length} men are still free. ${S.stats.arrests} arrests, ${S.stats.deaths} deaths.</p><p><b>${winTxt}</b> Every man alive scores 1; every dead man costs 1, unless he lies in the Mausoleum.</p><table class="fin"><tr><th>Player, points</th><th>Alive, free</th><th>Alive in prison</th><th>Dead</th></tr>${rows}</table>${S.players.some(p=>p.ai)?`<p style="margin-top:10px;font-size:13px;opacity:.85">The computer players were: ${S.players.filter(p=>p.ai).map(p=>`${esc(p.name)}, ${p.pers.lab}`).join('; ')}.</p>`:''}<p style="margin-top:14px"><button class="go" data-x="new">New game</button> <button class="btn" data-x="close">Look at the board</button></p>`;
+ {const j=Object.values(S.men).filter(m=>m.jailed);S.stats.jailed=j.length;S.stats.jailedDead=j.filter(m=>!alive(m.id)).length;S.stats.pts=sc.map(x=>x.pts);S.stats.endMaus=S.maus.length;S.stats.endLub=S.lub.length;S.stats.endGulag=S.gulag.length;S.stats.endCanal=S.canal.filter(Boolean).length}
+ $('#ov').classList.add('on');
+ window.__done=true;
+ {const t=JSON.stringify([S.round,S.stats,S.players.map(p=>p.hand.join('.')),Object.keys(S.men).map(id=>{const m=S.men[id];return[id,JSON.stringify(where(id)),m.owner,m.rev,m.medal]})]);let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;document.body.dataset.final=(h>>>0).toString(36)}
+}
+async function startGame(o){
+ $('#ov').classList.remove('on');GEN++;PEND=null;SEL=null;hidePv();DECN=0;
+ for(const k in TOK){TOK[k].remove();delete TOK[k]}
+ if(!NET)TT.reset();
+ newState(CHOSEN,o&&o.seed,o&&o.names,o&&o.humans);buildBoard();layout();render();onlineBar();renderChat();
+ try{await game()}catch(e){if(e!==CANCEL){console.error(e);document.body.dataset.err=String(e&&e.stack||e)}}
+}
+function layout(){
+ const W=innerWidth,H=innerHeight;const tall=W<H+380;document.body.classList.toggle('tall',tall);
+ const size=tall?Math.min(W,1000):H;const bw=$('#bw');bw.style.width=size+'px';bw.style.height=size+'px';
+ $('#board').style.transform=`scale(${size/1000})`;
+ if(S)renderHand();
+}
+addEventListener('resize',layout);
+layout();
+(async()=>{if(ONL.q.has('auto')){window.__auto=1;window.__fast=1}
+ if(await onlineBoot())return;
+ if(window.__autostart){CHOSEN=window.__autostart;startGame()}else startScreen()})();
+</script>
+</body>
+</html>
