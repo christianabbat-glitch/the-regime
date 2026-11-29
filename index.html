@@ -230,7 +230,6 @@ P:[
 {c:1,t:'Unmask the enemies within the organs.',d:'Reveal who owns an NKVD man. The Party line becomes the NKVD.',k:'expose',z:{seat:'N'},x:'one',line:'N'},
 {c:1,t:'Unmask the saboteurs of Soviet justice.',d:'Reveal who owns a Judiciary man. The Party line becomes the Judiciary.',k:'expose',z:{seat:'J'},x:'one',line:'J'},
 {c:1,t:'Bourgeois formalism in the arts.',d:'Reveal who owns a Propaganda man. The Party line becomes Propaganda.',k:'expose',z:{seat:'P'},x:'one',line:'P'},
-{c:1,t:'Unmask the hidden enemies.',d:'Reveal who owns a man in the Party line’s department and the man below him. If it names nobody, the chair picks the department.',k:'expose',z:{seat:'LINE'},x:'next',nx:1},
 {c:1,t:'The Party has erred: the line is withdrawn.',d:'The Party line names nobody.',k:'none',z:{none:1},x:'none',line:'-'},
 {c:4,t:'The Canal reforges the enemies of the people.',d:'Send a prisoner from the Lubyanka to the White Sea Canal.',k:'feed',z:{pris:['lub']},x:'one'},
 {c:2,t:'Shock workers for the White Sea Canal.',d:'Pick a prisoner in the Gulag: he is sent to dig the Canal.',k:'feed',z:{pris:['gulag']},x:'one'},
@@ -244,19 +243,20 @@ P:[
 {c:2,t:'Exchange cadres with the organs.',d:'A Propaganda man trades places with the NKVD man in the same rank.',k:'swap',with:'N',z:{seat:'P'},x:'one'},
 {c:2,t:'A denunciation in Pravda.',d:'Arrest a man in the Party line’s department. If it names nobody, the chair picks the department.',k:'arrest',z:{seat:'LINE'},x:'one'},
 {c:2,t:'The workers demand the supreme penalty.',d:'Factory rallies demand blood: a prisoner in the Lubyanka is shot.',k:'shoot',z:{pris:['lub']},x:'one'},
-{c:1,t:'Lies of the Trotskyite press.',d:'Reveal who owns a man in exile.',k:'expose',z:{exile:1},x:'one'},
-{c:6,t:'Revise the Short Course.',d:'Rewrite Party history. Pick a dead man: from the grave he is honoured in the Mausoleum, or from the Mausoleum he goes back into the grave. Men killed in exile cannot be honoured.',k:'history',z:{dead:1},x:'one'},
+{c:4,t:'Disgraced in Pravda.',d:'Pick a man in any department: he drops to its bottom seat, and the Party line turns on his department.',k:'bottom',z:{anySeat:1},x:'one',line:'*'},
+{c:4,t:'Revise the Short Course.',d:'Rewrite Party history. Pick a dead man: from the grave he is honoured in the Mausoleum, or from the Mausoleum he goes back into the grave. Men killed in exile cannot be honoured.',k:'history',z:{dead:1},x:'one'},
 ],
 N:[
-{c:6,t:'Arrest the enemies named by the Party.',d:'Arrest a man in the Party line’s department. If it names nobody, the chair picks the department.',k:'arrest',z:{seat:'LINE'},x:'one'},
+{c:5,t:'Arrest the enemies named by the Party.',d:'Arrest a man in the Party line’s department. If it names nobody, the chair picks the department.',k:'arrest',z:{seat:'LINE'},x:'one'},
 {c:3,t:'Root out the whole nest.',d:'Arrest a man in the Party line’s department and the two men below him. If it names nobody, the chair picks the department.',k:'arrest',z:{seat:'LINE'},x:'next',nx:2},
-{c:5,t:'Mass operation against anti-Soviet elements.',d:'Arrest a man in the fifth to eighth seat of any department.',k:'arrest',z:{low:1},x:'one'},
+{c:3,t:'Arrest the conspirators named in Pravda.',d:'Arrest a man in the department the Party line names, and the man below him.',k:'arrest',z:{seat:'LINE'},x:'next',nx:1},
+{c:3,t:'Mass operation against anti-Soviet elements.',d:'Arrest a man in the fifth to eighth seat of any department.',k:'arrest',z:{low:1},x:'one'},
 {c:2,t:'The Politburo must be cleansed.',d:'Arrest a member of the Politburo.',k:'arrest',z:{polit:1},x:'one'},
 {c:3,t:'Purge our own ranks.',d:'Arrest an NKVD man and the man below him.',k:'arrest',z:{seat:'N'},x:'next',nx:1},
 {c:2,t:"Purge Yagoda's men.",d:'Arrest an NKVD man and the two men below him.',k:'arrest',z:{seat:'N'},x:'next',nx:2},
 {c:1,t:'The Yezhov men are unmasked.',d:'Arrest the men in the top four seats of the NKVD.',k:'arrest',z:{fixed:'headN'},x:'next',nx:3},
 {c:5,t:'Liquidate counter-revolutionary elements in the camps.',d:'A prisoner in the Lubyanka, the Gulag or on the Canal is shot.',k:'shoot',z:{pris:['lub','gulag','canal']},x:'one'},
-{c:2,t:'The long arm.',d:"Send an assassin after a man in exile. Turn over the Judiciary deck's top card: on SHOT he dies.",k:'assassin',z:{exile:1},x:'one'},
+{c:2,t:'The long arm.',d:"Send an assassin after a man in exile. He dies.",k:'assassin',z:{exile:1},x:'one'},
 {c:2,t:'Uncover the military-fascist plot.',d:'Arrest the men in the top four seats of the Red Army.',k:'arrest',z:{fixed:'headR'},x:'next',nx:3},
 {c:3,t:'Purge the military districts.',d:'Arrest a Red Army man and the man below him.',k:'arrest',z:{seat:'R'},x:'next',nx:1},
 {c:2,t:'Arrest the political commissars.',d:'Arrest a Red Army man and the two men below him.',k:'arrest',z:{seat:'R'},x:'next',nx:2},
@@ -273,22 +273,23 @@ N:[
 {c:5,t:'Troika: sentence by special procedure.',d:'Three NKVD officers, no court: everyone in the Lubyanka is sentenced to the Gulag.',k:'troika',z:{none:1},x:'none'},
 ],
 I:[
-{c:2,t:'Hero of Socialist Labour.',d:'Pin the Order of Lenin on an Industry man.',k:'medal',z:{seat:'I'},x:'one'},
-{c:2,t:'Storm the plan!',d:'An Industry man moves up one seat.',k:'promote',n:1,z:{seat:'I'},x:'one'},
-{c:2,t:'The plan has failed.',d:'An Industry man moves down two seats.',k:'demote',n:2,z:{seat:'I'},x:'one'},
+{c:1,t:'Hero of Socialist Labour.',d:'Pin the Order of Lenin on an Industry man.',k:'medal',z:{seat:'I'},x:'one'},
+{c:1,t:'Storm the plan!',d:'An Industry man moves up one seat.',k:'promote',n:1,z:{seat:'I'},x:'one'},
+{c:1,t:'The plan has failed.',d:'An Industry man moves down two seats.',k:'demote',n:2,z:{seat:'I'},x:'one'},
 {c:2,t:"Tupolev's design bureau needs engineers.",d:'Pick a prisoner in the Gulag: he goes to the sharashka.',k:'toShar',z:{pris:['gulag']},x:'one'},
 {c:2,t:'Transfer cadres to the Urals.',d:"A man in the Party line’s department moves to Industry's bottom seat. If it names nobody, the chair picks the department.",k:'transferI',z:{seat:'LINE'},x:'one'},
 {c:3,t:'Double the norms on the Canal.',d:'Every prisoner on the Canal moves two places along. Whoever is pushed off the end dies.',k:'push',n:2,z:{none:1},x:'none'},
 {c:2,t:'Release the engineers from the sharashka.',d:"A prisoner in the sharashka returns to Industry's bottom seat.",k:'sharBack',z:{pris:['shar']},x:'one'},
 {c:3,t:'Dalstroy needs hands for the Kolyma goldfields.',d:'A prisoner in the Lubyanka and the next prisoner after him are sent to the Gulag.',k:'toGulag',z:{pris:['lub']},x:'next',nx:1},
 {c:3,t:'The Canal needs hands.',d:'A prisoner in the Lubyanka and the next prisoner after him are sent to dig the White Sea Canal.',k:'feed',z:{pris:['lub']},x:'next',nx:1},
-{c:1,t:'Report on tractor output in Kharkov.',d:'Nothing happens.',k:'none',z:{none:1},x:'none'},
 {c:3,t:'Celebrate a Stakhanovite in the Party press.',d:"A man from any other department moves to Propaganda's bottom seat.",k:'transferTo',to:'P',z:{anyBut:'P'},x:'one'},
 {c:2,t:"Elect workers as people's assessors.",d:"A man from any other department moves to the Judiciary's bottom seat.",k:'transferTo',to:'J',z:{anyBut:'J'},x:'one'},
 {c:2,t:'Engineers for the tank divisions.',d:"A man from any other department moves to the Red Army's bottom seat.",k:'transferTo',to:'R',z:{anyBut:'R'},x:'one'},
 {c:1,t:'A trade delegation to Berlin.',d:'An Industry man goes abroad with the delegation and does not return: he goes into exile, if a place is free.',k:'exileOut',z:{seat:'I'},x:'one'},
 {c:3,t:'Unmask the wreckers in our factories.',d:'Arrest an Industry man.',k:'arrest',z:{seat:'I'},x:'one'},
 {c:3,t:'An “accident” at the Magnitogorsk works.',d:"The man in Industry's bottom seat is killed. He is buried with honours in the Mausoleum.",k:'accident',maus:1,z:{fixed:'bottomI'},x:'one'},
+{c:2,t:'A mine collapse in the Donbas.',d:"No vote. The man in Industry's bottom seat is killed and buried with honours in the Mausoleum.",k:'accident',novote:1,z:{fixed:'bottomI'},x:'one'},
+{c:2,t:'A labour quota for the Canal.',d:'The first two prisoners in the Gulag queue are sent to dig the White Sea Canal.',k:'feed',z:{fixed:'frontGulag'},x:'next',nx:1},
 ],
 R:[
 {c:2,t:'Replace the General Staff.',d:'The head of the Red Army is sent to its bottom seat. Everyone below moves up.',k:'bottom',z:{fixed:'headR'},x:'one'},
@@ -320,19 +321,19 @@ J:[
 {c:2,t:'Assign specialists to the sharashka.',d:'A prisoner in the Lubyanka goes to the sharashka.',k:'toShar',z:{pris:['lub']},x:'one'},
 {c:1,t:'The wrong file was sent.',d:'A prisoner on the Canal is sent back to the end of the Gulag queue.',k:'canalBack',z:{pris:['canal']},x:'one'},
 {c:1,t:'Amnesty for the repentant.',d:"The first prisoner in the Gulag queue takes Propaganda's bottom seat.",k:'amnesty',z:{fixed:'frontGulag'},x:'one'},
-{c:3,t:'Recall a cadre to Moscow.',d:"A man from any other department moves to the NKVD's bottom seat.",k:'transferTo',to:'N',z:{anyBut:'N'},x:'one'},
+{c:2,t:'Rehabilitation.',d:"The first prisoner in the Gulag queue is freed to the bottom seat of the department the Party line names (the Judiciary's, if there is no line).",k:'rehab',z:{fixed:'frontGulag'},x:'one'},
+{c:2,t:'Recall a cadre to Moscow.',d:"A man from any other department moves to the NKVD's bottom seat.",k:'transferTo',to:'N',z:{anyBut:'N'},x:'one'},
 {c:1,t:'Appoint a new editor of Izvestia.',d:"A man from any other department moves to Propaganda's bottom seat.",k:'transferTo',to:'P',z:{anyBut:'P'},x:'one'},
 {c:1,t:'The Prosecutor sanctions the arrest.',d:'Arrest a man in the Party line’s department. If it names nobody, the chair picks the department.',k:'arrest',z:{seat:'LINE'},x:'one'},
-{c:1,t:'Approve the new procedural code.',d:'Nothing happens.',k:'none',z:{none:1},x:'none'},
 ],
 };
 // Approval scale. Target pass rates: NKVD ~85%, Red Army ~75%, Judiciary ~65%, Propaganda ~60%, Industry ~50%;
 // about one meeting in ten deferred. Every deck is printed once: 36 cards each, 60 blue, 16 for Stalin (220 in all).
 const RESPMIX={
-P:{Amend:1,Support:14,Acclaim:1,Doubt:14,Defer:1,Abstain:4,Either:1},
-N:{Support:38,Acclaim:1,Doubt:15,Amend:1,Defer:1,Abstain:2,Either:2},
-I:{Abstain:5,Defer:1,Support:9,Acclaim:1,Doubt:18,Amend:1,Either:1},
-R:{Support:21,Acclaim:1,Doubt:8,Amend:1,Defer:1,Abstain:3,Either:1},
+P:{Amend:1,Support:13,Acclaim:1,Doubt:15,Defer:1,Abstain:4,Either:1},
+N:{Support:40,Acclaim:1,Doubt:13,Amend:1,Defer:1,Abstain:2,Either:2},
+I:{Abstain:5,Defer:1,Support:8,Acclaim:1,Doubt:19,Amend:1,Either:1},
+R:{Support:19,Acclaim:1,Doubt:10,Amend:1,Defer:1,Abstain:3,Either:1},
 J:{Defer:1,Support:14,Acclaim:1,Doubt:17,Abstain:2,Either:1},
 };
 const FLAV={
@@ -415,7 +416,7 @@ const alive=id=>{const t=where(id).t;return t!=='grave'&&t!=='maus'};
 const ptsOf=id=>{const t=where(id).t;return t==='maus'?0:t==='grave'?-1:1};
 const isFree=id=>['seat','rh','kal','exile'].includes(where(id).t);
 function owned(p){return Object.values(S.men).filter(m=>m.owner===p).map(m=>m.id)}
-function lineDept(){const l=S.line.ag.line;return l&&l!=='-'?l:null}
+function lineDept(){const l=S.lineAt||S.line.ag.line;return l&&l!=='-'&&l!=='*'?l:null} // lineAt: set by a disgrace, which names the man's department
 function locName(id){const w=where(id);
  if(w.t==='seat')return `${DN[w.d]}, ${RANKN[w.r]} seat`;
  return{rh:"Stalin's right hand",kal:'Head of State',lub:'the Lubyanka',shar:'the sharashka',gulag:'the Gulag',canal:'the White Sea Canal',exile:'exile',grave:'dead, in the grave',maus:'dead, honoured in the Mausoleum'}[w.t]||'';}
@@ -513,7 +514,8 @@ function areaIds(a){
  return ids.filter(Boolean).filter(id=>canTake(a,id));
 }
 // A man the agenda could not actually change is never a valid subject: no promoting a head, no demoting the bottom man.
-function canTake(a,id){const w=where(id);if(a.k==='swap')return !!swapPartner(a,id);if(a.k==='vacancy'){if(w.t!=='seat')return false;const o=D.filter(d=>d!==w.d).map(d=>S.seats[d].length);return S.seats[w.d].length>=Math.min(...o)+2}if(a.k==='reshuffle')return w.t==='seat'&&partnerCands(id).length>0;if(w.t!=='seat')return true;if(a.k==='promote')return w.r>0;if(a.k==='demote'||a.k==='bottom')return w.r<S.seats[w.d].length-1;return true}
+function canTake(a,id){const w=where(id);if(a.k==='medal'&&man(id).medal)return false; // one Order of Lenin per man
+ if(a.k==='swap')return !!swapPartner(a,id);if(a.k==='vacancy'){if(w.t!=='seat')return false;const o=D.filter(d=>d!==w.d).map(d=>S.seats[d].length);return S.seats[w.d].length>=Math.min(...o)+2}if(a.k==='reshuffle')return w.t==='seat'&&partnerCands(id).length>0;if(w.t!=='seat')return true;if(a.k==='promote')return w.r>0;if(a.k==='demote'||a.k==='bottom')return w.r<S.seats[w.d].length-1;return true}
 function fixedSubj(f,k=0){if(f==='headR')return S.seats.R[k]||null;if(f==='headN')return S.seats.N[k]||null;if(f==='frontGulag')return S.gulag[k]||null;if(f==='bottomI'||f==='bottomR'||f==='bottomN'){const a=S.seats[f.slice(-1)];return a[a.length-1-k]||null}return null}
 function nextOf(id,dir){const w=where(id);
  if(w.t==='seat')return S.seats[w.d][w.r+dir]||null;
@@ -562,7 +564,7 @@ function wt(p,id){if(FORCEW)return 1;const m=man(id);if(m.owner===p)return 1;if(
  const g=ownGuess(p,id);let v=0;for(let q=0;q<S.np;q++)if(q!==p&&g[q])v-=g[q]*foe(p,q);return 0.7*v}
 function soft(o,T){if(!o.length)return null;if(o.length<2)return o[0];const mx=Math.max(...o.map(x=>x.v));let s=0;const w=o.map(x=>{const e=Math.exp((x.v-mx)/Math.max(0.005,T));s+=e;return e});let r=RNG()*s;for(let i=0;i<o.length;i++){r-=w[i];if(r<=0)return o[i]}return o[o.length-1]}
 // what an agenda would do to each man it names, from his owner's side (+ helps, − hurts)
-const READK=['arrest','shoot','accident','history','assassin','medal','promote','demote','bottom','exileOut','draft','sharBack','amnesty','feed','toShar','toGulag','oso','canalBack','verdict','review','transferI'];
+const READK=['arrest','shoot','accident','history','rehab','assassin','medal','promote','demote','bottom','exileOut','draft','sharBack','amnesty','feed','toShar','toGulag','oso','canalBack','verdict','review','transferI'];
 function stakes(M){const a=M.ag;if(!a||M.fizzle||!READK.includes(a.k)||a.x==='harsh')return[];const L=fullList(M,M.subj);FORCEW=1;const r=L.filter(Boolean).map(id=>({id,e:val(0,a.k,[id],a.n||0,a.base||0)}));FORCEW=0;return r.filter(x=>Math.abs(x.e)>=0.05)}
 // After every vote the whole table learns something: a chair who names a man to be hurt is unlikely to own him,
 // and a man's defenders probably do. Owners also remember who came after their men.
@@ -616,14 +618,14 @@ function val(p,k,ids,amt,rung){
   case'shoot':v-=w;break;
   case'accident':v-=w*0.6;break; // dead, but honoured: he costs his owner 1 point, not 2
   case'history':v+=w*(where(id).t==='maus'?-0.5:0.5);break;
-  case'assassin':v-=w*0.4;break;
+  case'assassin':v-=w;break;
   case'expose':if(m.owner===p&&!m.rev)v-=0.35;else if(!m.rev&&!m.nobody)v+=0.12;break;
-  case'medal':v+=w*(m.medal?0.3:0.45);break;
+  case'medal':v+=w*(m.medal?0:0.45);break;
   case'promote':v+=w*0.12*amt;break;
   case'demote':v-=w*0.12*amt;break;
   case'bottom':v-=w*0.3;break;
   case'exileOut':v+=w*0.5;break;
-  case'draft':case'amnesty':v+=w*0.7;break;
+  case'draft':case'amnesty':case'rehab':v+=w*0.7;break;
   case'sharBack':v-=w*0.25;break; // back out of safety, where he can be arrested again
   case'feed':v-=w*0.6;break;
   case'toShar':v+=w*0.5+(S.shar.length>=SHAR_N?-wt(p,S.shar[0])*0.35:0);break;
@@ -681,7 +683,7 @@ function aiLead(p,d){
  for(const cid of P(p).hand){const c=CARDS[cid];if(c.d!==d)continue;const a=c.ag;const M={ag:a,named:[],subj:null};
   let opts=a.z.none?[null]:areaIds(a);
   if(!opts.length){all.push({cid,subj:null,v:-0.02});continue}
-  for(const s of opts){let v=agVal(p,M,s,a.x==='harsh'?1:0)+(a.line?lineVal(p,a.line):0);if(a.k==='none')v=0.01;
+  for(const s of opts){let v=agVal(p,M,s,a.x==='harsh'?1:0)+(a.line?lineVal(p,a.line==='*'?(s&&where(s).t==='seat'?where(s).d:null):a.line):0);if(a.k==='none')v=0.01;
    if(s){const m=man(s);if(m.owner===p&&!m.rev&&v>0)v-=0.05*P(p).pers.caut*Math.min(1,v)} // naming your own man for a favour gives him away
    all.push({cid,subj:s,v})}
  }
@@ -963,7 +965,7 @@ function fullList(M,subj){const a=M.ag;let l=agList(M,subj);
  return l}
 function finalList(M){return fullList(M,M.subj)}
 function swapPartner(a,id){if(!id||a.k!=='swap')return null;const w=where(id);if(w.t!=='seat'||w.d===a.with)return null;return S.seats[a.with][w.r]||null}
-const KV={arrest:'arrested',expose:'exposed',medal:'given the Order of Lenin',promote:'moved up',demote:'moved down',bottom:'sent to the bottom seat',swapIR:'swapped with Industry',exileOut:'sent abroad',shoot:'shot',accident:'killed',assassin:'hunted by an assassin',draft:'recalled to the Red Army',sharBack:'returned to Industry',amnesty:'amnestied',feed:'sent to the Canal',toShar:'sent to the sharashka',toGulag:'sent to the Gulag',oso:'sent straight to the Gulag',canalBack:'sent back to the Gulag',transferI:'transferred to the Urals',transferTo:'transferred',reshuffle:'reshuffled',swap:'swapped',vacancy:'moved',cadres:'moved',favourite:"made Stalin's right hand"};
+const KV={arrest:'arrested',expose:'exposed',medal:'given the Order of Lenin',promote:'moved up',demote:'moved down',bottom:'sent to the bottom seat',swapIR:'swapped with Industry',exileOut:'sent abroad',shoot:'shot',accident:'killed',assassin:'hunted by an assassin',draft:'recalled to the Red Army',rehab:'rehabilitated, freed to the Party line',sharBack:'returned to Industry',amnesty:'amnestied',feed:'sent to the Canal',toShar:'sent to the sharashka',toGulag:'sent to the Gulag',oso:'sent straight to the Gulag',canalBack:'sent back to the Gulag',transferI:'transferred to the Urals',transferTo:'transferred',reshuffle:'reshuffled',swap:'swapped',vacancy:'moved',cadres:'moved',favourite:"made Stalin's right hand"};
 function effectText(M){const a=M.ag;const lab=id=>`${man(id).ini} ${man(id).sn}`;
  if(a.x==='harsh')return S.lub.length?`everyone in the Lubyanka → ${RUNG[baseOf(M)]}`:'nobody (the Lubyanka is empty)';
  if(a.k==='troika')return S.lub.length?`everyone in the Lubyanka → ${RUNG[1]}`:'nothing (the Lubyanka is empty)';
@@ -985,7 +987,7 @@ function forecast(M){
 }
 // Tupolev's bureau: before the agenda, whoever chairs Industry may move one Gulag prisoner into the sharashka. No vote.
 async function bureau(M){
- if(!S.gulag.length)return;
+ if(!S.gulag.length||S.shar.length>=SHAR_N)return; // full: getting a man back into society takes a vote
  const ch=M.lead,ids=S.gulag.slice(),ev=S.shar.length>=SHAR_N?S.shar[0]:null;
  const note=ev?` The sharashka is full, so ${man(ev).sn} (${man(ev).ini}), held there longest, would go back to Industry.`:'';
  if(ch!==HUMAN){cap(`Tupolev's bureau: ${P(ch).name} may pull one man out of the Gulag…`);render();await wait(700)}
@@ -1031,7 +1033,7 @@ async function resolve(M){
  const nm=id=>`${man(id).sn} (${man(id).ini})`;
  switch(a.k){
  case'expose':for(const id of list){const m=man(id);if(m.owner==null){m.nobody=true;out.push(`${nm(id)} belongs to nobody`)}else if(m.rev)out.push(`${nm(id)} was already known to be ${m.owner===HUMAN?'yours':P(m.owner).name+"'s"}`);else{m.rev=true;out.push(`${nm(id)} belongs to ${m.owner===HUMAN?'you':P(m.owner).name}`)}}break;
- case'medal':for(const id of list){const m=man(id);m.medal=(m.medal||0)+1;out.push(`${nm(id)} receives the Order of Lenin`+(m.medal>1?` (he now wears ${m.medal})`:''))}break;
+ case'medal':for(const id of list){const m=man(id);if(m.medal){out.push(`${nm(id)} already wears the Order of Lenin`);continue}m.medal=1;out.push(`${nm(id)} receives the Order of Lenin`)}break;
  case'promote':for(const id of list){moveSeat(id,-amt);out.push(`${nm(id)} moves up ${amt} seat${amt>1?'s':''}`)}break;
  case'demote':for(const id of list){moveSeat(id,amt);out.push(`${nm(id)} moves down ${amt} seats`)}break;
  case'bottom':for(const id of list){moveSeat(id,9);out.push(`${nm(id)} is sent to the bottom seat`)}break;
@@ -1042,10 +1044,11 @@ async function resolve(M){
  case'shoot':for(const id of list){kill(id);out.push(`${nm(id)} is dead`)}break;
  case'accident':for(const id of list){out.push(killHonoured(id)?`${nm(id)} is dead, and buried with honours in the Mausoleum`:`${nm(id)} is dead; the Mausoleum is full, so he goes into the grave`)}break;
  case'history':for(const id of list){if(where(id).t==='maus'){pull(id);S.grave.push(id);out.push(`${nm(id)} is airbrushed out of the photographs and goes back into the grave`)}else if(S.maus.length<MAUS_N){pull(id);S.maus.push(id);out.push(`${nm(id)} is rehabilitated and honoured in the Mausoleum`)}else out.push(`the Mausoleum is full: ${nm(id)} stays in the grave`)}break;
- case'assassin':for(const id of list){const fl=fateDraw();const f=fl.f;await showFate(fl,'Fate for '+man(id).ini);if(f==='Shot'){kill(id);out.push(`the assassin finds ${nm(id)} (fate: SHOT)`)}else out.push(`${nm(id)} escapes the assassin (fate: ${f.toUpperCase()})`)}break;
+ case'assassin':for(const id of list){kill(id);out.push(`the long arm reaches ${nm(id)} abroad: he is dead`)}break;
  case'draft':for(const id of list)out.push(await freeInto(M,id,'R','is recalled into'));break;
  case'sharBack':for(const id of list)out.push(await freeInto(M,id,'I','returns to'));break;
- case'amnesty':for(const id of list)out.push(await freeInto(M,id,lineDept()||'I','is amnestied into'));break;
+ case'amnesty':for(const id of list)out.push(await freeInto(M,id,'P','is amnestied into'));break; // as the card says: Propaganda
+ case'rehab':for(const id of list)out.push(await freeInto(M,id,lineDept()||'J','is rehabilitated into'));break;
  case'feed':for(const id of list){toCanal(id);out.push(`${nm(id)} is sent to dig the Canal`)}break;
  case'push':{const before=S.stats.deaths;canalPush(amt);const k=S.stats.deaths-before;out.push(`the Canal moves ${amt} place${amt>1?'s':''} along`+(k?`, and ${k} prisoner${k>1?'s':''} die${k>1?'':'s'} at the end`:''));break}
  case'review':{const l=S.lub.slice();if(!l.length)out.push('the Lubyanka is empty');for(const id of l){const f=fateFlip();sentence(id,{Sharashka:0,Gulag:1,Canal:2,Shot:3}[f]);out.push(`${nm(id)}: ${f.toUpperCase()}`)}break}
@@ -1062,7 +1065,7 @@ async function resolve(M){
  case'verdict':for(const id of list){sentence(id,a.base||1);out.push(`${nm(id)} is sentenced to ${RUNG[a.base||1]}`)}break;
  case'none':out.push(a.line==='-'?'the Party line is withdrawn':'nothing happens');break;
  }
- if(a.line){const old=S.line;S.line=CARDS[M.card];M.keep=true;if(old.id!=='L0')S.disc.P.push(old.id);out.push(a.line==='-'?'the line names nobody':`the Party line now points at ${DN[a.line]}`)}
+ if(a.line){const old=S.line;const ld=a.line==='*'?(list[0]&&where(list[0]).t==='seat'?where(list[0]).d:null):null;S.line=CARDS[M.card];S.lineAt=ld;M.keep=true;if(old.id!=='L0')S.disc.P.push(old.id);out.push(a.line==='-'?'the line names nobody':`the Party line now points at ${DN[ld||a.line]}`)}
  if(['transferTo','transferI','swapIR','swap','vacancy','cadres'].includes(a.k))S.stats.moves+=list.length;if(a.k==='vacancy'||a.k==='cadres')S.stats['mv_'+a.k]=(S.stats['mv_'+a.k]||0)+list.length;if(a.k==='reshuffle')S.stats.resh++;
  res((late?late.trim()+' ':'')+'Carried: '+out.join('; ')+'.');
  render();await wait(2100);
@@ -1553,12 +1556,12 @@ function rulesScreen(){
  $('#ovb').innerHTML=`<h1>HOW A ROUND WORKS</h1>
 <p>Everyone secretly owns six men. Who owns whom comes out slowly. Survival is the point.</p>
 <h2>1 · The corridor</h2><p>Everyone lays one card face down: one of his men, or the blank. They flip together, and anyone who came forward is revealed for good. In the first round the opening reveal is the corridor.</p>
-<h2>2 · Five meetings</h2><p>Propaganda, NKVD, Industry, Red Army, Judiciary, in that order. A department meets only if someone has a revealed man in it. The owner of its highest revealed man chairs and goes first, then play goes clockwise. If you hold a card of that colour, you must play exactly one.</p>
+<h2>2 · Five meetings</h2><p>Propaganda, NKVD, Industry, Red Army, Judiciary, in that order. A department meets only if someone has a revealed man in it. The owner of its highest revealed man chairs and goes first, then play goes clockwise. If you hold a card of that colour, you must play exactly one.</p><p><b>The Party line</b> is set by Propaganda: its exposures name a department, and “Disgraced in Pravda” turns the line on the disgraced man's department. Many cards in the other decks follow it, above all NKVD arrests and the Judiciary's Rehabilitation. <b>The Order of Lenin</b> stops one arrest; a man can wear only one.</p>
 <p>The chair's card is read as an <b>agenda</b> (top left). Everyone else's card is read as a <b>response</b> (bottom right).</p>
 <h2>3 · The vote</h2><p>The vote only decides whether the agenda passes. Every response card shows its voice: <b>+1</b> Support, <b>+1</b> Acclaim, <b>−1</b> Doubt, <b>0</b> Abstain, and the rare <b>±1</b> Either Way, whose sign you choose when you play it. Stalin's card counts too. Add them up: zero or more and it passes, below zero it fails. What happens is printed on the agenda: how many men, which department, which sentence. A trial that fails leaves its prisoners waiting in the Lubyanka. <b>Acclaim</b> (rare) also overrules a Defer. <b>Amend</b> (rare) takes one man off the agenda and puts any other man it could name in his place. On a card that names a place (a bottom seat, a head, the front of the Gulag queue) it moves that place one step along the line: one seat up, one seat down, or the next man in the queue. <b>Defer</b> postpones the agenda to the department's next meeting, unless someone plays an Acclaim. Abstain says nothing.</p>
 <h2>Stalin's chair</h2><p>At every meeting a card from Stalin's own small deck is dealt face down to his chair, and turned over after everyone else has spoken. It is pure weight: +1, 0 or −1 on the scales, like any other voice, and it never names anyone. His Defer cannot be overruled, not even by an Acclaim. Once the man in Stalin's right-hand seat has come forward, his owner may look at Stalin's card before each meeting.</p>
 <p><b>Stalin's word comes first.</b> His card takes effect before the agenda is carried out. A card that names a place (the first prisoner in the Gulag queue, the head of a department) then acts on whoever is in that place. A man the chair picked who has died or been moved meanwhile is beyond its reach: the order arrives too late.</p>
-<h2>4 · Prisons</h2><p><b>At the start</b>, six men who belong to nobody (white on black) are already in place: Zinoviev and Bakayev wait in the Lubyanka, Zalutsky and Gai are in the Gulag (Zalutsky at the front of the queue), Trotsky is in exile, and the murdered Kirov lies in the Mausoleum, taking one of its five places. They score for no one, but every card can reach them from the first turn.</p><p><b>The Mausoleum</b> holds five honoured dead, and they cost their owners nothing at the end. Men killed in service go straight there: the Magnitogorsk “accident”, killed in action in Spain, fallen on the border (the last two are genuine accidents, so nobody votes on them). Propaganda's <i>Revise the Short Course</i> moves a dead man either way: into the Mausoleum from the grave, or out of it back into the grave. Men killed in exile cannot be honoured.</p><p><b>Tupolev's bureau:</b> at every Industry meeting, before the agenda, whoever chairs it may move one Gulag prisoner into the sharashka. No vote. The sharashka holds three: when a fourth man comes in, the man held there longest has finished his project and goes back to Industry's bottom seat, where he can be arrested again.</p><p>Arrested men wait in the Lubyanka until a trial. Sentences, mildest first, as shown on the track under the Lubyanka: the sharashka (safe, for now), the Gulag (alive, and may come back), the White Sea Canal (alive for now) and the firing squad. During a trial the current sentence glows on the track. The camps are deadlier than the Lubyanka. <b>The Gulag is cold:</b> three cards in Stalin's deck kill the man held longest in the Gulag and the man furthest along the Canal when they are turned over. <b>The Canal never stops:</b> it moves one place along at the end of every round, and whenever an agenda pushes the work; whoever is pushed off the end dies. A new prisoner always starts at the first place.</p>
+<h2>4 · Prisons</h2><p><b>At the start</b>, six men who belong to nobody (white on black) are already in place: Zinoviev and Bakayev wait in the Lubyanka, Zalutsky and Gai are in the Gulag (Zalutsky at the front of the queue), Trotsky is in exile, and the murdered Kirov lies in the Mausoleum, taking one of its five places. They score for no one, but every card can reach them from the first turn.</p><p><b>The Mausoleum</b> holds five honoured dead, and they cost their owners nothing at the end. Men killed in service go straight there: the Magnitogorsk “accident”, killed in action in Spain, fallen on the border (the last two are genuine accidents, so nobody votes on them). Propaganda's <i>Revise the Short Course</i> moves a dead man either way: into the Mausoleum from the grave, or out of it back into the grave. Men killed in exile cannot be honoured.</p><p><b>Tupolev's bureau:</b> at every Industry meeting, before the agenda, whoever chairs it may move one Gulag prisoner into the sharashka, if it has a free place. No vote. The sharashka holds three: when a card or a sentence brings in a fourth man, the man held there longest has finished his project and goes back to Industry's bottom seat, where he can be arrested again.</p><p>Arrested men wait in the Lubyanka until a trial. Sentences, mildest first, as shown on the track under the Lubyanka: the sharashka (safe, for now), the Gulag (alive, and may come back), the White Sea Canal (alive for now) and the firing squad. During a trial the current sentence glows on the track. The camps are deadlier than the Lubyanka. <b>The Gulag is cold:</b> three cards in Stalin's deck kill the man held longest in the Gulag and the man furthest along the Canal when they are turned over. <b>The Canal never stops:</b> it moves one place along at the end of every round, and whenever an agenda pushes the work; whoever is pushed off the end dies. A new prisoner always starts at the first place.</p>
 <h2>5 · Drawing</h2><p>At the end of the round everyone draws back up to fifteen, one card at a time, choosing the deck in the open. Whoever chaired the Judiciary decides who draws first.</p>
 <h2>The end</h2><p>The blue NKVD deck is the clock and is never reshuffled: it holds ten cards per player. When its last card is drawn (or burned), the round finishes and everyone plays one final round, like the last turn in Ticket to Ride. Nobody draws after it, and then the Terror ends. </p><h2>Scoring</h2><p>Survival is survival. Every one of your men still alive at the end scores 1 point, free or in any prison or camp. Every one who died costs you 1 point, unless he lies in the Mausoleum (0). Most points wins; a tie is shared.</p>
 <h2>The cards</h2><p>220 in all: Propaganda, Industry, Red Army and Judiciary 36 each (their discards are reshuffled when a deck runs out), the blue NKVD deck 60 (ten per player are used), and Stalin's 16.</p>
