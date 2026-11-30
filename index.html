@@ -170,13 +170,36 @@ table.fin{border-collapse:collapse;width:100%;font-size:13px}
 #netbar.bad{background:#7d1d1a;color:#fff;border-color:#ff8a7a}
 table.fin td,table.fin th{border-bottom:1px solid #5a4030;padding:5px 6px;text-align:left;vertical-align:top}
 .fly{position:fixed;z-index:30;pointer-events:none;transition:left .55s ease,top .55s ease,transform .55s ease}
+#chat{position:fixed;right:10px;bottom:10px;width:min(380px,calc(100vw - 20px));height:min(72vh,600px);background:#f8f1df;border:2px solid #2a1d17;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.45);display:none;flex-direction:column;z-index:70;font-size:13.5px;color:#2a1d17}
+#chat.on{display:flex}
+#chat .chd{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:#2a1d17;color:#f3e6c4;font:600 14px Oswald,sans-serif;letter-spacing:1px;border-radius:7px 7px 0 0}
+#chat .chd button{background:none;border:0;color:#f3e6c4;font-size:20px;line-height:1;cursor:pointer;padding:0 4px}
+#chat .chl{flex:1;overflow-y:auto;padding:8px 10px}
+#chat .cm{margin:0 0 6px;line-height:1.32;word-wrap:break-word}
+#chat .sys{font-style:italic;color:#6b5a48}
+#chat .tr{border:1.5px solid #9c7a0c;border-radius:7px;padding:6px 8px;background:#fffaf0;margin:0 0 8px;line-height:1.35}
+#chat .tr .st{display:block;font-size:12px;color:#6b5a48;margin-top:3px}
+#chat .tr button,#chat .tf button,#chat .cin button{font:600 12.5px system-ui,sans-serif;padding:5px 10px;border-radius:6px;border:1.5px solid #2a1d17;background:#f3e6c4;color:#2a1d17;cursor:pointer;margin:5px 6px 0 0}
+#chat .tr button.cgo,#chat .tf button.cgo,#chat .cin button.cgo{background:#2a1d17;color:#f3e6c4}
+#chat button:disabled{opacity:.35;cursor:not-allowed}
+#chat .chip{display:inline-block;width:11px;height:11px;border-radius:2px;vertical-align:-1px;margin:0 3px 0 2px;border:1px solid rgba(0,0,0,.35)}
+#chat .cin{display:flex;gap:6px;padding:8px;border-top:1px solid #cdb98f;align-items:center}
+#chat .cin input{flex:1;min-width:0;padding:7px 8px;border:1px solid #9c8a6a;border-radius:6px;font-size:16px;background:#fff}
+#chat .cin button{margin:0}
+#chat .tf{padding:8px 10px;border-top:1px solid #cdb98f;background:#f1e6cb;max-height:46%;overflow-y:auto}
+#chat .tf .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
+#chat .tf .who button.sel{background:#2a1d17;color:#f3e6c4}
+#chat .tf .stp{display:inline-flex;align-items:center;gap:3px;border:1px solid #cdb98f;border-radius:6px;padding:2px 4px;background:#fffaf0}
+#chat .tf .stp button{margin:0;padding:1px 7px}
+#chat .tf .flbl{font-weight:700;font-size:12px;flex-basis:100%}
+.badge:empty{display:none}.badge{background:#b3261e;color:#fff;border-radius:9px;padding:0 6px;font-size:11px;margin-left:5px}
 </style>
 </head>
 <body>
 <div id="app">
  <div id="bw"><div id="board"><div id="stat"></div><div id="toks"></div></div></div>
  <div id="panel">
-  <div id="top"><div id="cap"></div><div id="ctl"><button data-x="pause">Pause</button><button data-x="speed">Speed: normal</button><button data-x="rules">Rules</button><button data-x="new">New game</button></div></div>
+  <div id="top"><div id="cap"></div><div id="ctl"><button data-x="pause">Pause</button><button data-x="speed">Speed: normal</button><button data-x="rules">Rules</button><button data-x="new">New game</button><button data-x="chat">Chat<span class="badge" id="chbadge"></span></button></div></div>
   <div id="pl"></div>
   <div id="tbl"><div class="th" id="th"></div><div id="trow"></div><div id="tug"></div><div id="res"></div></div>
   <div id="mine"></div>
@@ -185,6 +208,7 @@ table.fin td,table.fin th{border-bottom:1px solid #5a4030;padding:5px 6px;text-a
 </div>
 <div id="pv"></div>
 <div id="tip"></div>
+<div id="chat"></div>
 <div id="ov"><div class="ovb" id="ovb"></div></div>
 <script>
 "use strict";
@@ -594,7 +618,19 @@ function aiReadHands(){AIC=null;
   for(const d of D){const ex=c[d]-mean;if(ex<1.5)continue;const k=+(0.12*(ex-0.5)*(d==='N'?0.5:1)).toFixed(4); // blue is also the clock, so it says less
    for(const id of S.seats[d]){const m=man(id);if(m.rev||m.nobody)continue;const sv=S.ai.s[id]||(S.ai.s[id]=Array(S.np).fill(0));sv[q.i]=+Math.min(3,sv[q.i]+k).toFixed(4)}}}
 }
-function aiRound(){for(const G of S.ai.g)for(let q=0;q<G.length;q++)G[q]=+(G[q]*0.75).toFixed(4);for(const id in S.ai.s)S.ai.s[id]=S.ai.s[id].map(x=>+(x*0.95).toFixed(4));AIC=null}
+const GLINES={hurt:['You will pay for this, {x}.','I will remember this, {x}.','{x}, you have made an enemy.'],
+ saved:['Thank you, {x}. I owe you.','{x}, I will not forget that.'],gloat:['The Party is cleaner today.','One less wrecker.','Justice is swift.'],
+ plea:['Comrades, have mercy.','We are all loyal here, surely.','Think before you vote, comrades.'],cold:['Another one frozen.','The camps take another.']};
+const CHATTY={zealot:0.5,avenger:0.7,opportunist:0.5,schemer:0.35,survivor:0.3};
+function gsay(p,k,x){if(!S||!isComp(p)||(TT.online()&&!NET.host))return;const ph=S.round+':'+(S.M?S.M.d:'x');if(TT.said[p]===ph)return;if(RNG()>(CHATTY[P(p).pers.kind]||0.4))return;TT.said[p]=ph;
+ const L=GLINES[k];let t=L[Math.floor(Math.random()*L.length)];const nm=x==null?'':x===HUMAN&&P(x).name==='You'?'comrade':P(x).name;t=t.split('{x}').join(nm);TT.post({p,text:t.charAt(0).toUpperCase()+t.slice(1)})}
+function aiChatter(M){if(!M||!M.ag)return;const out=deferActive(M)?'def':tally(M).fail?'fail':'pass';
+ for(const{id,e}of stakes(M)){const m=man(id);if(!m.rev||m.owner==null||e>-0.3)continue;
+  if(out==='pass'&&M.lead!==m.owner)gsay(m.owner,'hurt',M.lead);
+  if(out!=='pass'){const sav=M.plays.find(x=>x.p!=='S'&&x.p!==m.owner&&(x.resp==='Doubt'||x.resp==='Defer'));if(sav)gsay(m.owner,'saved',sav.p)}
+  if(out==='pass'&&P(M.lead)&&P(M.lead).pers.kind==='zealot')gsay(M.lead,'gloat')}}
+function aiRound(){{let lo=null,g=-1.5;for(const p of S.players){const x=leadGap(p.i,p.i);if(isComp(p.i)&&x<g){g=x;lo=p.i}}if(lo!=null)gsay(lo,'plea')} // whoever is losing worst begs
+ for(const G of S.ai.g)for(let q=0;q<G.length;q++)G[q]=+(G[q]*0.75).toFixed(4);for(const id in S.ai.s)S.ai.s[id]=S.ai.s[id].map(x=>+(x*0.95).toFixed(4));AIC=null}
 // The voices still to come, as p sees them: everyone after him who holds a card of this colour, then Stalin.
 function voiceDist(p,M){
  const st=stakes(M);let dist=[1],off=0;
@@ -780,13 +816,14 @@ let PEND=null,SEL=null;
 function ask(kind,o){
  return new Promise(res=>{
   PEND=Object.assign({kind,res:v=>{PEND=null;SEL=null;hidePv();render();res(v)}},o||{});
-  if(window.__auto)setTimeout(()=>{if(PEND&&PEND.kind===kind)PEND.res(autoAns(kind,o||{}))},0);
+  const me=PEND;if(window.__auto)setTimeout(()=>{if(PEND===me)PEND.res(autoAns(kind,o||{}))},0);
   render();
  });
 }
 function autoAns(kind,o){
  if(kind==='lead'){if(o.reopen){const r=aiReopen(HUMAN,o.d,S.deferred[o.d]);return r.reopen?'REOPEN':r.cid}const b=aiLead(HUMAN,o.d);return b?b.cid:o.cids[0]}
  if(kind==='resp')return aiRespond(HUMAN,S.M)||o.cids[0];
+ if(kind==='give')return o.cids.slice().sort((a,b)=>cardWorth(HUMAN,a)-cardWorth(HUMAN,b))[0];
  if(kind==='man')return o.ai?o.ai():o.ids[0];
  if(kind==='corridor')return aiCorridor(HUMAN);
  if(kind==='reveal')return aiReveal(HUMAN,o.ids);
@@ -795,6 +832,145 @@ function autoAns(kind,o){
  if(kind==='dir')return voteUtil(HUMAN,S.M,'Support')>=voteUtil(HUMAN,S.M,'Doubt')?1:-1;
  if(kind==='dept')return o.ai?o.ai():aiFreeDept(HUMAN,o.id,o.opts);
 }
+
+// ================= TABLE TALK: public chat, and trades struck in it =================
+// Chat and trade offers live outside the game's lockstep (Firebase in an online room, memory otherwise).
+// An agreed trade is carried out at the next meeting (or before the draw): each side then picks, face down,
+// which cards of the promised colours to hand over, so a promised Support can turn out to be a Doubt.
+const TT={msgs:[],trades:{},unread:0,open:false,form:null,seq:0,answering:{},cool:{},thought:{},said:{},
+ key(){return Date.now().toString(36)+(TT.seq++).toString(36)+Math.floor(Math.random()*46656).toString(36)},
+ online(){return !!(NET&&ONL.code)},
+ reset(){TT.msgs=[];TT.trades={};TT.unread=0;TT.form=null;TT.answering={};TT.cool={};TT.thought={};TT.said={};renderChat()},
+ post(m){m.ts=Date.now();if(TT.online())ONL.B.set(ONL.R('chat/'+TT.key()),m);else TT.got(m)},
+ note(text){TT.got({p:-1,text,ts:Date.now()})}, // this browser only
+ got(m){if(!m)return;TT.msgs.push(m);if(TT.msgs.length>300)TT.msgs.shift();if(!TT.open&&m.p!==HUMAN)TT.unread++;renderChat()},
+ putTrade(t){if(TT.online())ONL.B.set(ONL.R('trades/'+t.id),t);else{TT.trades[t.id]=t;TT.changed()}},
+ async move(id,from,to){ // change a trade's state only if it is still in state 'from'
+  if(TT.online()){const r=await ONL.B.claim(ONL.R('trades/'+id),cur=>cur&&cur.st===from?Object.assign({},cur,{st:to}):undefined);return r.ok}
+  const t=TT.trades[id];if(!t||t.st!==from)return false;t.st=to;TT.changed();return true},
+ ag:new Set(),onAgreed(cb){TT.ag.add(cb);return()=>TT.ag.delete(cb)},
+ changed(){renderChat();aiAnswerTrades();if(pendingTrades().length)for(const cb of [...TT.ag])cb()}};
+const isComp=p=>NET?!NET.humans.includes(p):p!==HUMAN;
+const DECN_PH=()=>S.M?(S.M.plays.length+'v'):''; // a phase: each meeting, and each voice within it
+function hcount(p){const c={};D.forEach(d=>c[d]=0);P(p).hand.forEach(x=>c[CARDS[x].d]++);return c}
+function tvalFn(p){const need=deckNeed(p);return(d,c)=>Math.max(0.05,1+need[d])/Math.pow(1+c,1.15)}
+// how much p gains by giving one bundle of colours and getting another (computer players: needs, grudges, who's ahead)
+function aiTradeEval(p,give,get,partner){const val=tvalFn(p),c=hcount(p);let v=0;
+ for(const d in get)for(let i=0;i<get[d];i++){v+=val(d,c[d]);c[d]++}
+ for(const d in give)for(let i=0;i<give[d];i++){if(c[d]<=0)return -1;c[d]--;v-=val(d,c[d])}
+ return v-0.15*Math.max(0,grudge(p,partner))-0.08*Math.max(0,leadGap(p,partner))+(RNG()-0.5)*0.12}
+// how much gain a temperament needs before it bothers to offer, and the least it will accept
+const TRADE={opportunist:{offer:0.03,take:-0.03},schemer:{offer:0.04,take:0},avenger:{offer:0.06,take:0.02},survivor:{offer:0.12,take:0.05},zealot:{offer:0.2,take:0.08}};
+function urgentColour(p){const M=S.M;if(!M||!M.ag||M.fizzle||!M.order)return null; // a vote is on, he hasn't spoken, and he holds nothing to speak with
+ const i=M.order.indexOf(p);if(i<0||M.plays.some(x=>x.p===p)||hcount(p)[M.d]>0)return null;return Math.abs(agVal(p,M,M.subj))>0.3?M.d:null}
+function aiPropose(p){const val=tvalFn(p),c=hcount(p),T=TRADE[P(p).pers.kind]||TRADE.zealot;let want=urgentColour(p),wv=want?0.8:-1,give=null,gv=1e9;
+ if(!want)for(const d of D){const g=val(d,c[d]);if(g>wv){wv=g;want=d}}
+ for(const d of D){if(d===want||c[d]<2)continue;const l=val(d,c[d]-1)+RNG()*0.06;if(l<gv){gv=l;give=d}}
+ if(!give||wv-gv<T.offer)return null;
+ const o=S.players.filter(q=>q.i!==p&&hcount(q.i)[want]>=2&&!(TT.cool[p+'>'+q.i]>=S.round)).map(q=>({q:q.i,v:-0.3*grudge(p,q.i)-0.1*Math.max(0,leadGap(p,q.i))+RNG()*0.2}));
+ const pick=soft(o,0.1);if(!pick)return null;TT.cool[p+'>'+pick.q]=S.round;
+ if(!tradeFits({from:p,to:pick.q,give:{[give]:1},get:{[want]:1}}))return null;
+ return{id:TT.key(),from:p,to:pick.q,give:{[give]:1},get:{[want]:1},st:'open',round:S.round}}
+const TLINES={ask:['{to}, one {give} for one of your {get}?','{to}: my {give} for your {get}. Deal?','I could use {a_get}, {to}. {A_give} in return.'],
+ yes:['Agreed.','Done.','Fine, comrade.','Very well.'],no:['No.','I will keep mine.','Not today.'],grudge:['After what you did? No.','Not from you.']};
+const art=w=>/^(Industry|NKVD)/.test(w)?'an':'a';
+const tline=(k,o)=>{const a=TLINES[k];let t=a[Math.floor(Math.random()*a.length)];for(const x in o){const r=art(o[x]);t=t.split('{a_'+x+'}').join(r+' '+o[x]).split('{A_'+x+'}').join(r.charAt(0).toUpperCase()+r.slice(1)+' '+o[x]).split('{'+x+'}').join(o[x])}return t.charAt(0).toUpperCase()+t.slice(1)};
+// computer seats answer offers made to them (the host's browser answers; any browser may if the host is gone)
+function aiAnswerTrades(){if(!S)return;
+ for(const t of Object.values(TT.trades)){
+  if(!t||t.st!=='open'||TT.answering[t.id])continue;
+  const auto=isComp(t.to)||(window.__auto&&t.to===HUMAN);if(!auto)continue;
+  TT.answering[t.id]=1;
+  setTimeout(async()=>{if(!S||!TT.trades[t.id]||TT.trades[t.id].st!=='open')return;
+   const urg=urgentColour(t.to),v=aiTradeEval(t.to,t.get,t.give,t.from)+(urg&&t.give[urg]?0.6:0),ok=tradeFits(t)&&v>(TRADE[P(t.to).pers.kind]||TRADE.zealot).take;
+   if(!ok)TT.cool[t.from+'>'+t.to]=S.round+1; // refused: leave him alone next round too
+   if(await TT.move(t.id,'open',ok?'agreed':'declined'))
+    TT.post({p:t.to,text:ok?tline('yes',{}):grudge(t.to,t.from)>1?tline('grudge',{}):tline('no',{})})},
+   window.__fast?0:TT.online()&&!NET.host?6000:700)}}
+// at each meeting and before the draw: which agreed trades are carried out now (decided once, for every browser)
+function aiTradeThink(){if(!S||S.over||S.finalRound||(TT.online()&&!NET.host))return;
+ for(const p of S.players){if(!isComp(p.i))continue;
+  const u=urgentColour(p.i),ph=S.round+':'+(S.M?S.M.d:'x')+(u?':'+S.M.plays.length:'');if(TT.thought[p.i]===ph)continue;TT.thought[p.i]=ph; // once per meeting, or again when he needs a card to vote right now
+  const t=aiPropose(p.i);if(!t)continue;
+  if(isComp(t.to)){const uu=urgentColour(t.to);if(aiTradeEval(t.to,t.get,t.give,t.from)+(uu&&t.give[uu]?0.6:0)>(TRADE[P(t.to).pers.kind]||TRADE.zealot).take){t.st='agreed';TT.putTrade(t);TT.post({p:t.from,kind:'trade',tid:t.id});TT.post({p:t.to,text:tline('yes',{})})}}
+  else{TT.putTrade(t);TT.post({p:t.from,text:tline('ask',{to:P(t.to).name==='You'?'comrade':P(t.to).name,give:DN[Object.keys(t.give)[0]],get:DN[Object.keys(t.get)[0]]})});TT.post({p:t.from,kind:'trade',tid:t.id})}}}
+function expireOffers(){if(TT.online()&&!NET.host)return;for(const t of Object.values(TT.trades))if(t&&t.st==='open')TT.move(t.id,'open','expired')}
+// a hand may never hold more than fifteen cards, not even for a moment
+function tradeFits(t){const a=hcount(t.from),b=hcount(t.to);let ga=0,gb=0;for(const d in t.give)ga+=Math.min(t.give[d],a[d]);for(const d in t.get)gb+=Math.min(t.get[d],b[d]);
+ return P(t.from).hand.length-ga+gb<=HAND&&P(t.to).hand.length-gb+ga<=HAND}
+function cardWorth(p,cid){const c=CARDS[cid];return (KEEP[c.resp]||0)+(c.resp==='Abstain'?-0.02:0)+0.25*Math.max(0,leadVal(p,cid))}
+// which cards a computer hands over: the sly ones give their worst card of the colour; the rest give whatever comes to hand
+function aiGive(p,q,want){const out=[],k=P(p).pers.kind,sly=k==='schemer'||k==='opportunist'||grudge(p,q)>1;
+ for(const d of D){let n=want[d]||0;while(n-->0){const cs=P(p).hand.filter(c=>CARDS[c].d===d&&!out.includes(c));if(!cs.length)break;
+  out.push(sly?cs.sort((a,b)=>cardWorth(p,a)-cardWorth(p,b))[0]:cs[Math.floor(RNG()*cs.length)])}}
+ return out}
+async function humanGive(p,q,want){const out=[];
+ for(const d of D){let n=want[d]||0;while(n-->0){const cids=P(p).hand.filter(c=>CARDS[c].d===d&&!out.includes(c));if(!cids.length)break;
+  cap(`Trade with ${P(q).name}: hand over one ${DN[d]} card.`,'Pick the card to give, face down: click it, then click it again.');out.push(await ask('give',{d,cids}))}}
+ return out}
+function bundleText(cids){const c={};cids.forEach(x=>c[CARDS[x].d]=(c[CARDS[x].d]||0)+1);const t=D.filter(d=>c[d]).map(d=>`${c[d]} ${DN[d]}`).join(' and ');return t||'nothing'}
+async function runTrades(list){SETTLING=true;try{for(const t of list||[])await carryTrade(t)}finally{SETTLING=false}}
+async function carryTrade(t){
+ if(!S.tradesDone)S.tradesDone=[];if(S.tradesDone.includes(t.id))return;S.tradesDone.push(t.id);
+ const A=t.from,B=t.to,nm=q=>q===HUMAN?'You':P(q).name,host=!TT.online()||NET.host;
+ if(!tradeFits(t)){const line=`The trade between ${nm(A)} and ${nm(B)==='You'?'you':nm(B)} falls through: it would leave someone holding more than ${HAND} cards.`;TT.note(line);if(host)TT.move(t.id,'agreed','void');cap(line);render();await wait(900);return}
+ const clean=(p,want,got)=>{const out=[],c={};for(const x of got||[]){const d=CARDS[x]&&CARDS[x].d;if(d&&(want[d]||0)>(c[d]||0)&&P(p).hand.includes(x)&&!out.includes(x)){out.push(x);c[d]=(c[d]||0)+1}}
+  for(const d of D)while((c[d]||0)<(want[d]||0)){const x=P(p).hand.find(y=>CARDS[y].d===d&&!out.includes(y));if(!x)break;out.push(x);c[d]=(c[d]||0)+1}return out};
+ const ga=clean(A,t.give,await decide(A,()=>humanGive(A,B,t.give),()=>aiGive(A,B,t.give),`Waiting for ${P(A).name} to hand over the cards…`));
+ const gb=clean(B,t.get,await decide(B,()=>humanGive(B,A,t.get),()=>aiGive(B,A,t.get),`Waiting for ${P(B).name} to hand over the cards…`));
+ for(const x of ga)takeCard(A,x);for(const x of gb)takeCard(B,x);P(A).hand.push(...gb);P(B).hand.push(...ga);S.stats.trades=(S.stats.trades||0)+1;
+ const line=`${nm(A)} and ${nm(B)===`You`?'you':nm(B)} trade face down: ${bundleText(ga)} for ${bundleText(gb)}.`;
+ TT.note(line);if(A===HUMAN||B===HUMAN){const got=A===HUMAN?gb:ga;TT.note('You received: '+(got.map(x=>`${CARDS[x].resp.toUpperCase()} (${DN[CARDS[x].d]})`).join(', ')||'nothing')+'.')}
+ if(host)TT.move(t.id,'agreed','done');
+ render();await wait(700)}
+function chipsOf(m){return D.filter(d=>m&&m[d]).map(d=>`${m[d]}<span class="chip" style="background:${DC[d]}"></span>${DN[d]}`).join(' + ')}
+function renderChat(){const el=$('#chat');if(!el)return;const b=$('#chbadge');if(b)b.textContent=TT.unread?String(TT.unread):'';
+ if(!TT.open){el.classList.remove('on');return}
+ el.classList.add('on');
+ const nm=q=>q===HUMAN?'You':S?esc(P(q).name):'?';
+ const st={void:'fell through (hand limit)',open:'waiting for an answer',agreed:'agreed: the cards change hands right away',declined:'declined',withdrawn:'withdrawn',expired:'expired at the end of the round',done:'done, face down'};
+ const lst=TT.msgs.map(m=>{
+  if(m.kind==='trade'){const t=TT.trades[m.tid];if(!t||!S)return'';
+   const fit=tradeFits(t);const btn=t.st==='open'&&t.to===HUMAN&&!isComp(HUMAN)?`<br>${fit?'':`<span style="color:#b3261e;font-size:12px">Accepting would leave someone holding more than ${HAND} cards.</span><br>`}<button class="cgo" data-tt="acc" data-id="${t.id}" ${fit?'':'disabled'}>Accept</button><button data-tt="dec" data-id="${t.id}">Decline</button>`:t.st==='open'&&t.from===HUMAN?`<br><button data-tt="wd" data-id="${t.id}">Withdraw</button>`:'';
+   return`<div class="tr"><b style="color:${PCOL[t.from]}">${nm(t.from)}</b> ${t.from===HUMAN?'offer':'offers'} <b style="color:${PCOL[t.to]}">${t.to===HUMAN?'you':nm(t.to)}</b>: ${chipsOf(t.give)} for ${chipsOf(t.get)}<span class="st">${st[t.st]||t.st}</span>${btn}</div>`}
+  if(m.p===-1)return`<div class="cm sys">${esc(m.text)}</div>`;
+  return`<div class="cm"><b style="color:${S?PCOL[m.p]:'#333'}">${nm(m.p)}:</b> ${esc(m.text)}</div>`}).join('');
+ let form='';
+ if(TT.form&&S){const F=TT.form,c=hcount(HUMAN);
+  const who=S.players.filter(q=>q.i!==HUMAN).map(q=>`<button class="${F.to===q.i?'sel':''}" data-tf="to" data-v="${q.i}">${esc(q.name)}</button>`).join('');
+  const stp=(side)=>D.map(d=>`<span class="stp"><span class="chip" style="background:${DC[d]}"></span><button data-tf="${side}-" data-d="${d}">−</button><b>${F[side][d]||0}</b><button data-tf="${side}+" data-d="${d}">+</button></span>`).join('');
+  const fits=F.to==null||tradeFits({from:HUMAN,to:F.to,give:F.give,get:F.get});const ok=F.to!=null&&D.some(d=>F.give[d])&&D.some(d=>F.get[d])&&fits;
+  form=`<div class="tf"><div class="row who"><span class="flbl">Offer a trade to</span>${who}</div>
+  <div class="row"><span class="flbl">You give (you hold ${D.map(d=>c[d]+'<span class="chip" style="background:'+DC[d]+'"></span>').join(' ')})</span>${stp('give')}</div>
+  <div class="row"><span class="flbl">You ask for${F.to!=null?` (${esc(P(F.to).name)} holds ${D.map(d=>hcount(F.to)[d]+'<span class="chip" style="background:'+DC[d]+'"></span>').join(' ')})`:''}</span>${stp('get')}</div>
+  ${fits?'':`<div style="color:#b3261e;font-size:12px;font-weight:700">That would leave someone holding more than ${HAND} cards.</div>`}<div class="row"><button class="cgo" data-tf="send" ${ok?'':'disabled'}>Make the offer</button><button data-tf="cancel">Cancel</button></div>
+  <div style="font-size:11.5px;color:#6b5a48">Only the colours are binding. Say what you promise in the chat; the cards change hands face down as soon as the offer is accepted, even in the middle of a vote. No hand may ever hold more than ${HAND} cards.</div></div>`}
+ el.innerHTML=`<div class="chd">TABLE TALK<button data-tt="close" aria-label="Close">×</button></div><div class="chl">${lst||'<div class="cm sys">Talk, threaten, promise. Offers you make here are public; the cards are not.</div>'}</div>${form}<div class="cin"><input id="chin" maxlength="200" placeholder="Say something to the table…" autocomplete="off"><button class="cgo" data-tt="send">Send</button>${TT.form?'':'<button data-tt="trade">Trade</button>'}</div>`;
+ const l=el.querySelector('.chl');l.scrollTop=l.scrollHeight;
+ const inp=el.querySelector('#chin');if(TT.draft)inp.value=TT.draft;inp.addEventListener('input',()=>TT.draft=inp.value);
+ inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')chatSend()});
+}
+function chatSend(){const i=$('#chin');const t=(i&&i.value||'').trim().slice(0,200);if(!t||!S)return;TT.draft='';TT.post({p:HUMAN,text:t});}
+document.addEventListener('click',e=>{const el=e.target.closest('#chat');if(!el)return;e.stopPropagation();
+ const a=e.target.closest('[data-tt]'),f=e.target.closest('[data-tf]');
+ if(a){const k=a.dataset.tt,id=a.dataset.id;
+  if(k==='close'){TT.open=false;renderChat()}
+  if(k==='send')chatSend();
+  if(k==='trade'){TT.form={to:null,give:{},get:{}};renderChat()}
+  if(k==='acc'&&TT.trades[id]&&tradeFits(TT.trades[id]))TT.move(id,'open','agreed').then(ok=>ok&&TT.post({p:HUMAN,text:'Agreed.'}));
+  if(k==='dec')TT.move(id,'open','declined').then(ok=>ok&&TT.post({p:HUMAN,text:'No deal.'}));
+  if(k==='wd')TT.move(id,'open','withdrawn');}
+ if(f&&TT.form){const F=TT.form,k=f.dataset.tf,d=f.dataset.d;
+  if(k==='to')F.to=+f.dataset.v;
+  if(k==='give+'&&(F.give[d]||0)<hcount(HUMAN)[d])F.give[d]=(F.give[d]||0)+1;
+  if(k==='give-'&&F.give[d])F.give[d]--;
+  if(k==='get+'&&(F.get[d]||0)<(F.to!=null?hcount(F.to)[d]:0))F.get[d]=(F.get[d]||0)+1;
+  if(k==='get-'&&F.get[d])F.get[d]--;
+  if(k==='cancel')TT.form=null;
+  if(k==='send'&&F.to!=null&&S){const clean=m=>{const o={};for(const x of D)if(m[x])o[x]=m[x];return o};const t={id:TT.key(),from:HUMAN,to:F.to,give:clean(F.give),get:clean(F.get),st:'open',round:S.round};
+   if(Object.keys(t.give).length&&Object.keys(t.get).length){TT.form=null;TT.putTrade(t);TT.post({p:HUMAN,kind:'trade',tid:t.id})}}
+  renderChat()}
+},true);
 
 // ================= GAME FLOW =================
 function cap(t,prompt){$('#cap').innerHTML=esc(t)+(prompt?`<span class="pr">${esc(prompt)}</span>`:'')}
@@ -813,6 +989,7 @@ async function game(){
   aiRound();
   if(S.finalRound){cap('The final round is over. Yezhov falls, and the Terror is over.');render();await wait(2000);S.over=true;break}
   if(!S.nkvdMet&&S.decks.N.length){S.disc.N.push(S.decks.N.pop());S.stats.burn++;cap('The NKVD did not meet. Stalin grows impatient: a blue card is burned.');render();await wait(1300)}
+  expireOffers();
   await drawPhase();
   aiReadHands();
   if(!S.decks.N.length){S.finalRound=true;cap('The last blue card has been drawn. One final round, then the Terror ends.');render();await wait(2000)}
@@ -853,14 +1030,14 @@ async function meeting(d){
  const head=`${DN[d]} meeting`;
  if(!tc){clearTable(head,'',d);cap(`Nobody has come forward in ${DN[d]}. The meeting does not take place.`);S.stats.skipped++;render();await wait(1100);return}
  const order=cw(tc.p).filter(p=>hand(p).some(c=>c.d===d));
- if(!order.length){clearTable(head,'',d);cap(`Nobody holds a ${DN[d]} card. The meeting is empty.`);render();await wait(1000);return}
+ if(!order.length){clearTable(head,'',d);cap(`Nobody holds a${'NI'.includes(d)?'n':''} ${DN[d]} card. The meeting is empty.`);render();await wait(1000);return}
  if(d==='N')S.nkvdMet=true;
  S.stats.meetings++;
  const M={d,lead:order[0],chair:tc.p,plays:[],named:[],subj:null,ag:null,card:null,defer:false,cards:[]};
  S.M=M;
  clearTable(head,`chaired by ${order[0]===HUMAN?'you':P(order[0]).name}${order[0]!==tc.p?` (${tc.p===HUMAN?'you hold':P(tc.p).name+' holds'} no ${DN[d]} card)`:''}`,d);
  if(d==='I')await bureau(M);
- let resp=order.slice(1);
+ let resp=cw(order[0]).slice(1);
  const dfr=S.deferred[d];
  let reopen=false,preCid=null,preSubj=null;
  if(dfr){
@@ -872,7 +1049,7 @@ async function meeting(d){
   if(r==='REOPEN')reopen=true;else if(typeof r==='string')preCid=r;else{preCid=r.cid;preSubj=r.subj}
   delete S.deferred[d];
   if(reopen){
-   M.card=dfr.cid;M.ag=dc.ag;M.resumed=true;resp=order;if(dfr.base!=null)M.base=dfr.base;
+   M.card=dfr.cid;M.ag=dc.ag;M.resumed=true;resp=cw(ch);if(dfr.base!=null)M.base=dfr.base;
    cap(`${ch===HUMAN?'You reopen':P(ch).name+' reopens'} the deferred agenda: “${M.ag.t}”`);render();await wait(700);
    const ids=M.ag.z.none?null:areaIds(M.ag);
    if(ids&&ids.includes(dfr.subj)){M.subj=dfr.subj;M.pd=dfr.pd;M.to=dfr.to;M.named=(dfr.named||[]).filter(x=>ids.includes(x))}else if(ids&&ids.length)M.subj=await chooseSubject(ch,M,ids);else if(ids)M.fizzle=true;
@@ -880,11 +1057,14 @@ async function meeting(d){
   }else{S.disc[d].push(dfr.cid);M.agEl.remove();M.agEl=null;cap(`${ch===HUMAN?'You drop':P(ch).name+' drops'} the deferred agenda and proposes a new one.`);render();await wait(800)}
  }
  if(!reopen){
-  const p=order[0];let cid=preCid,subj=preSubj;
-  if(!cid){
+  let p=order[0],cid=preCid,subj=preSubj;
+  while(!cid){
    if(p!==HUMAN){cap(`${P(p).name} chairs the ${DN[d]} meeting and proposes an agenda…`);render();await wait(700)}
    const r=await decide(p,()=>{cap(`You chair the ${DN[d]} meeting.`,'Choose an agenda: click a card in your hand, then click it again to propose it.');return ask('lead',{d,cids:P(p).hand.filter(c=>CARDS[c].d===d)})},
-    ()=>{const b=aiLead(p,d);return{cid:b.cid,subj:b.subj}},`${P(p).name} chairs the ${DN[d]} meeting. Waiting for an agenda…`);
+    ()=>{const b=aiLead(p,d);return{cid:b.cid,subj:b.subj}},`${P(p).name} chairs the ${DN[d]} meeting. Waiting for an agenda…`,()=>hand(p).some(c=>c.d===d));
+   if(r===SKIP){const nx=cw(tc.p).find(q=>q!==p&&hand(q).some(c=>c.d===d)),who=p===HUMAN?'You no longer hold':P(p).name+' no longer holds';
+    if(nx==null){cap(`${who} a${'NI'.includes(d)?'n':''} ${DN[d]} card, and nobody else does. The meeting is empty.`);S.M=null;refill();render();await wait(1200);return}
+    cap(`${who} a${'NI'.includes(d)?'n':''} ${DN[d]} card. ${nx===HUMAN?'You take':P(nx).name+' takes'} the chair.`);p=nx;M.lead=nx;resp=cw(nx).slice(1);render();await wait(1000);continue}
    if(typeof r==='string')cid=r;else{cid=r.cid;subj=r.subj}
   }
   takeCard(p,cid);M.card=cid;M.ag=CARDS[cid].ag;
@@ -904,7 +1084,8 @@ async function meeting(d){
   let cid;
   if(p!==HUMAN){cap(`${P(p).name} speaks…`);render();await wait(500)}
   cid=await decide(p,()=>{cap(`Your turn to speak in the ${DN[d]} meeting.`,'You must play one of your '+DN[d]+' cards. Its response (bottom right) counts. Click a card, then click it again to play it.');return ask('resp',{d,cids:P(p).hand.filter(c=>CARDS[c].d===d)})},
-   ()=>aiRespond(p,M),`Waiting for ${P(p).name} to speak…`);
+   ()=>aiRespond(p,M),`Waiting for ${P(p).name} to speak…`,()=>hand(p).some(c=>c.d===d));
+  if(cid===SKIP){cap(`${p===HUMAN?'You have':P(p).name+' has'} no ${DN[d]} card left to speak with.`);render();await wait(800);continue}
   takeCard(p,cid);const c=CARDS[cid];
   const el=await placeCard(c,p,P(p).name,'rs',true);await wait(300);el.querySelector('.card').classList.remove('fd');
   let resp=c.resp,pmNote='';
@@ -998,7 +1179,7 @@ async function bureau(M){
  cap(`Tupolev's bureau: ${ch===HUMAN?'you pull':P(ch).name+' pulls'} ${man(id).sn} (${man(id).ini}) out of the Gulag to work in the sharashka.`+sharNote());render();await wait(1600);
 }
 async function resolve(M){
- aiObserve(M);SHAROUT=[];
+ aiObserve(M);aiChatter(M);SHAROUT=[];
  const a=M.ag,d=M.d,T=tally(M);
  if(deferActive(M)){S.deferred[d]={cid:M.card,subj:M.subj,base:M.base,pd:M.pd,to:M.to,named:M.named.slice()};M.keep=true;res(`Deferred. “${a.t}” comes back at the next ${DN[d]} meeting.`);await wait(1500);return}
  if(M.fizzle){res('The agenda has no one to act on. Nothing happens.');await wait(1300);return}
@@ -1083,7 +1264,8 @@ async function drawPhase(){
  while(order.some(p=>P(p).hand.length<HAND)&&D.some(canDraw)&&guard++<120){
   for(const p of order){if(P(p).hand.length>=HAND)continue;if(!D.some(canDraw))break;
    let d;
-   d=await decide(p,()=>{cap(`Draw: you have ${P(p).hand.length} cards.`,'Click one of Stalin’s decks on the board to draw from it.');return ask('deck',{})},()=>aiDeck(p),`Waiting for ${P(p).name} to draw…`);
+   d=await decide(p,()=>{cap(`Draw: you have ${P(p).hand.length} cards.`,'Click one of Stalin’s decks on the board to draw from it.');return ask('deck',{})},()=>aiDeck(p),`Waiting for ${P(p).name} to draw…`,()=>P(p).hand.length<HAND);
+   if(d===SKIP)continue;
    if(p!==HUMAN)await wait(260);
    if(!d)continue;drawCard(p,d);cap(`${P(p).name} draw${p===HUMAN?'':'s'} a${'NI'.includes(d)?'n':''} ${DN[d]} card.`);render();
   }
@@ -1254,7 +1436,7 @@ function charHTML(o,cls){
 function renderHand(){
  const hEl=$('#hand');const me=P(HUMAN);const cs=me.hand.slice().sort((a,b)=>D.indexOf(CARDS[a].d)-D.indexOf(CARDS[b].d));
  const W=hEl.clientWidth||500,n=cs.length,cw_=92;
- const play=PEND&&(PEND.kind==='lead'||PEND.kind==='resp');
+ const play=PEND&&(PEND.kind==='lead'||PEND.kind==='resp'||PEND.kind==='give');
  const el=cs.map(cid=>!!(play&&PEND.cids.includes(cid)));
  const avail=Math.max(60,W-cw_-40);const gaps=[];
  if(n>1){const ne=el.slice(0,-1).filter(Boolean).length,no=n-1-ne;let narrow=Math.min(78,avail/(n-1)),wide=narrow;
@@ -1294,7 +1476,7 @@ async function stalinSpeak(M){
  const pk=M.sEl.querySelector('.peek');if(pk)pk.remove();
  M.plays.push({p:'S',cid:M.scard,resp:c.resp});
  if(c.resp==='Defer')M.sDefer=true;
- let frozen='';if(c.cold){const ids=coldVictims();S.stats.cold=(S.stats.cold||0)+1;S.stats.coldKill=(S.stats.coldKill||0)+ids.length;if(ids.length){flashTok(ids);await wait(500);ids.forEach(kill);frozen=` ${ids.map(id=>man(id).sn+' ('+man(id).ini+')').join(' and ')} freeze${ids.length>1?'':'s'} to death.`}else frozen=' The camps are empty; nobody freezes this time.'}
+ let frozen='';if(c.cold){const ids=coldVictims();S.stats.cold=(S.stats.cold||0)+1;S.stats.coldKill=(S.stats.coldKill||0)+ids.length;if(ids.length){flashTok(ids);await wait(500);ids.forEach(kill);for(const id of ids){const m=man(id);if(m.rev&&m.owner!=null)gsay(m.owner,'cold')}frozen=` ${ids.map(id=>man(id).sn+' ('+man(id).ini+')').join(' and ')} freeze${ids.length>1?'':'s'} to death.`}else frozen=' The camps are empty; nobody freezes this time.'}
  cap(`Stalin: ${c.sv&&!c.cold?c.sv+' · ':''}${c.txt}`+frozen+(c.resp==='Defer'?' Nobody can overrule him.':''));tug();render();await wait(c.cold?2200:1500);
 }
 function stalinHTML(c,cls){
@@ -1349,6 +1531,7 @@ document.addEventListener('click',e=>{
   if(k==='pause'){PAUSED=!PAUSED;x.textContent=PAUSED?'Resume':'Pause'}
   if(k==='speed'){SPEED=SPEED===1?0.45:SPEED===0.45?1.8:1;x.textContent='Speed: '+(SPEED===1?'normal':SPEED<1?'fast':'slow')}
   if(k==='rules')rulesScreen();
+  if(k==='chat'){TT.open=!TT.open;if(TT.open)TT.unread=0;renderChat()}
   if(k==='new'){if(NET&&!confirm('Leave this online game?'))return;if(NET)ONL.leave();startScreen()}
   if(k==='playsel'&&SEL&&PEND)PEND.res(SEL);
   if(k==='skip'&&PEND)PEND.res(null);
@@ -1366,9 +1549,9 @@ document.addEventListener('click',e=>{
  const t=e.target.closest('.tok');
  if(t&&PEND.kind==='man'&&PEND.ids.includes(t.dataset.id)){PEND.res(t.dataset.id);return}
  const h=e.target.closest('[data-h]');
- if(h&&(PEND.kind==='lead'||PEND.kind==='resp')&&PEND.cids.includes(h.dataset.h)){
+ if(h&&(PEND.kind==='lead'||PEND.kind==='resp'||PEND.kind==='give')&&PEND.cids.includes(h.dataset.h)){
   if(SEL===h.dataset.h){PEND.res(SEL);return}
-  SEL=h.dataset.h;renderHand();const el=document.querySelector(`[data-h="${SEL}"]`);showPv(SEL,el,PEND.kind==='lead'?'Propose this agenda':`Play: ${CARDS[SEL].resp.toUpperCase()}`);return}
+  SEL=h.dataset.h;renderHand();const el=document.querySelector(`[data-h="${SEL}"]`);showPv(SEL,el,PEND.kind==='lead'?'Propose this agenda':PEND.kind==='give'?'Hand this over, face down':`Play: ${CARDS[SEL].resp.toUpperCase()}`);return}
  const m=e.target.closest('[data-m]');
  if(m&&(PEND.kind==='corridor'||PEND.kind==='reveal')){const id=m.dataset.m==='blank'?null:m.dataset.m;
   if(PEND.kind==='reveal'&&!PEND.ids.includes(id))return;if(PEND.kind==='corridor'&&id&&(man(id).rev||!alive(id)))return;PEND.res(id);return}
@@ -1391,23 +1574,53 @@ const FB_CONFIG={apiKey:"AIzaSyCw7Fz1zSK0lujBfkv6clY3kwBdwIKryuA",authDomain:"th
 const FB_SDK="https://www.gstatic.com/firebasejs/10.12.2/";
 const COMPNAMES=['Masha','Pyotr','Sasha','Olga','Ivan','Anya'];
 let NET=null,DECN=0;const NET_LATE={};
-function stateHash(){if(!S)return'';const t=S.round+'|'+D.map(d=>S.seats[d].join(',')).join(';')+'|'+S.lub.join(',')+'|'+S.gulag.join(',')+'|'+S.players.map(p=>p.hand.length).join(',')+'|'+D.map(d=>S.decks[d].length).join(',');
+function stateHash(){if(!S)return'';const t=S.round+'|'+D.map(d=>S.seats[d].join(',')).join(';')+'|'+S.lub.join(',')+'|'+S.gulag.join(',')+'|'+S.players.map(p=>p.hand.join('.')).join(',')+'|'+D.map(d=>S.decks[d].length).join(',');
  let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return(h>>>0).toString(36)}
+// A move in the shared log is either a decision or a trade that cut in at that point (ENV). Trades are agreed in the
+// chat whenever players like; the first browser to notice one writes it into the log at the current move, and
+// every browser then carries it out there, even in the middle of someone's turn, before that turn is asked again.
+const ENV='__tr';let SETTLING=false,LOCKTR=0;
+function pendingTrades(){if(!S||S.over)return[];const done=S.tradesDone||[];
+ return Object.values(TT.trades).filter(t=>t&&t.st==='agreed'&&!done.includes(t.id)).sort((a,b)=>a.id<b.id?-1:1).map(t=>({id:t.id,from:t.from,to:t.to,give:t.give,get:t.get}))}
+const canCut=()=>!SETTLING&&!LOCKTR&&S&&!S.over;
+function cancelAsk(){if(PEND){PEND=null;SEL=null;hidePv();render()}}
 async function oneDecision(k,p,ui,ai,waitMsg){
  AIC=null;
- if(!NET)return p===HUMAN?await ui():ai();
+ if(!NET){
+  if(p!==HUMAN)return ai();
+  if(!canCut())return await ui();
+  return await new Promise(res=>{let done=false;
+   const off=TT.onAgreed(()=>{if(done||!canCut()||!pendingTrades().length)return;done=true;off();cancelAsk();res({[ENV]:1,l:pendingTrades()})});
+   ui().then(v=>{if(done)return;done=true;off();res(v)})})}
  const h=stateHash();
  if(NET.moves.has(k))return NET.take(k,h);
- if(p===HUMAN){const v=await ui();if(NET.moves.has(k))return NET.take(k,h);NET.put(k,p,v,h);return v}
- if(!NET.humans.includes(p)){ // a computer seat: the host decides; if the host is slow (a locked phone), anyone may
-  if(!NET.host){const got=await Promise.race([NET.wait(k),new Promise(r=>setTimeout(()=>r(NET_LATE),5000))]);if(got!==NET_LATE)return NET.take(k,h,got)}
-  return await NET.claim(k,p,ai(),h)}
- if(waitMsg){cap(waitMsg);render()}
- NET.waitingFor=p;onlineBar();const v=await NET.wait(k);NET.waitingFor=null;onlineBar();return NET.take(k,h,v)}
-// one decision, made by seat p: ui() asks this browser's player, ai() decides for a computer seat
-function decide(p,ui,ai,waitMsg){return oneDecision(DECN++,p,ui,ai,waitMsg)}
-// several decisions made at the same time (the corridor): everyone chooses at once
-function decideAll(ps,mk){const k0=DECN;DECN+=ps.length;return Promise.all(ps.map((p,i)=>{const[ui,ai,w]=mk(p);return oneDecision(k0+i,p,ui,ai,w)}))}
+ const env=()=>({[ENV]:1,l:pendingTrades()});
+ if(canCut()&&pendingTrades().length)return await NET.claim(k,'T',env(),h);
+ let off=()=>{};const cut=new Promise(r=>{off=TT.onAgreed(async()=>{if(!canCut()||!pendingTrades().length||NET.moves.has(k))return;r(await NET.claim(k,'T',env(),h))})});
+ try{
+  if(p===HUMAN){const first=await Promise.race([ui().then(v=>({v})),NET.wait(k).then(w=>({w})),cut.then(w=>({w}))]);
+   if('v' in first){const v=await NET.claim(k,p,first.v,h);if(v&&v[ENV])cancelAsk();return v}
+   cancelAsk();return NET.take(k,h,first.w)}
+  if(!NET.humans.includes(p)){ // a computer seat: the host decides; if the host is slow (a locked phone), anyone may
+   if(!NET.host){const got=await Promise.race([NET.wait(k),cut,new Promise(r=>setTimeout(()=>r(NET_LATE),5000))]);if(got!==NET_LATE)return NET.take(k,h,got)}
+   return await NET.claim(k,p,ai(),h)}
+  if(waitMsg){cap(waitMsg);render()}
+  NET.waitingFor=p;onlineBar();const v=await Promise.race([NET.wait(k),cut]);NET.waitingFor=null;onlineBar();return NET.take(k,h,v)
+ }finally{off()}}
+// one decision, made by seat p: ui() asks this browser's player, ai() decides for a computer seat; a trade may cut in first
+// still(): checked again after a trade lands; if the decision no longer makes sense (he traded away the card he was
+// about to play, or a trade filled his hand before a draw), decide() returns SKIP and the caller moves on
+const SKIP={skip:1};
+async function decide(p,ui,ai,waitMsg,still){
+ for(;;){
+  if(!NET&&canCut()){const l=pendingTrades();if(l.length){await runTrades(l);if(still&&!still())return SKIP;continue}}
+  aiTradeThink();
+  const r=await oneDecision(DECN++,p,ui,ai,waitMsg);
+  if(r&&r[ENV]){await runTrades(r.l);if(still&&!still())return SKIP;continue}
+  return r}}
+// several decisions made at the same time (the corridor): everyone chooses at once; trades wait until it's over
+async function decideAll(ps,mk){if(!NET&&canCut()){const l=pendingTrades();if(l.length)await runTrades(l)}
+ LOCKTR++;try{const k0=DECN;DECN+=ps.length;return await Promise.all(ps.map((p,i)=>{const[ui,ai,w]=mk(p);return oneDecision(k0+i,p,ui,ai,w)}))}finally{LOCKTR--}}
 function catchingUp(){return !!NET&&DECN<NET.known}
 
 // --- the Firebase transport (anonymous sign-in, like the classic version) ---
@@ -1439,7 +1652,11 @@ const FakeB={tree:{},ls:[],als:[],
  update(p,o){for(const k in o)this.w(p+'/'+k,o[k]);return Promise.resolve()},
  listen(p,cb){const l={p,cb};this.ls.push(l);setTimeout(()=>{if(l.j===undefined){l.j=JSON.stringify(this.at(p));cb(JSON.parse(l.j))}},0);return()=>{this.ls=this.ls.filter(x=>x!==l)}},
  added(p,cb){const l={p,cb,seen:new Set()};this.als.push(l);setTimeout(()=>this.fire(p),0);return()=>{this.als=this.als.filter(x=>x!==l)}},
- claim(p,fn){const v=fn(JSON.parse(JSON.stringify(this.at(p))));if(v===undefined)return Promise.resolve({ok:false,v:this.at(p)});this.w(p,v);return Promise.resolve({ok:true,v})}};
+ // a claim is a transaction, as on Firebase: tabs take turns (a shared lock) and agree through one shared store
+ claim(p,fn){const run=()=>{const k='fakeb:'+p,raw=localStorage.getItem(k),cur=raw!=null?JSON.parse(raw):this.at(p);const v=fn(JSON.parse(JSON.stringify(cur)));
+   if(v===undefined){if(raw!=null&&JSON.stringify(this.at(p))!==raw){this.put(p,cur);this.fire(p)}return{ok:false,v:cur}}
+   localStorage.setItem(k,JSON.stringify(v));this.w(p,v);return{ok:true,v}};
+  return navigator.locks?navigator.locks.request('fakeb',run):Promise.resolve(run())}};
 
 // --- rooms ---
 const ONL={B:null,code:null,meta:null,seats:{},offs:[],fake:false,started:false,
@@ -1490,6 +1707,7 @@ const ONL={B:null,code:null,meta:null,seats:{},offs:[],fake:false,started:false,
    take(k,h,v){const theirs=this.hashes.get(k);if(theirs&&h&&theirs!==h&&!this.desync){this.desync=k;document.body.dataset.desync=k;onlineBar()}return v!==undefined?v:this.moves.get(k)}};
   for(const k in known)NET.got(+k,known[k]);
   this.offs.push(this.B.added(this.R('moves'),(k,o)=>NET&&NET.got(+k,o)));
+  TT.reset();this.offs.push(this.B.added(this.R('chat'),(k,o)=>TT.got(o)));this.offs.push(this.B.listen(this.R('trades'),v=>{TT.trades=v||{};TT.changed()}));
   HUMAN=me;CHOSEN=np;
   startGame({seed:m.seed,names,humans});
  },
@@ -1565,6 +1783,7 @@ function rulesScreen(){
 <h2>5 · Drawing</h2><p>At the end of the round everyone draws back up to fifteen, one card at a time, choosing the deck in the open. Whoever chaired the Judiciary decides who draws first.</p>
 <h2>The end</h2><p>The blue NKVD deck is the clock and is never reshuffled: it holds ten cards per player. When its last card is drawn (or burned), the round finishes and everyone plays one final round, like the last turn in Ticket to Ride. Nobody draws after it, and then the Terror ends. </p><h2>Scoring</h2><p>Survival is survival. Every one of your men still alive at the end scores 1 point, free or in any prison or camp. Every one who died costs you 1 point, unless he lies in the Mausoleum (0). Most points wins; a tie is shared.</p>
 <h2>The cards</h2><p>220 in all: Propaganda, Industry, Red Army and Judiciary 36 each (their discards are reshuffled when a deck runs out), the blue NKVD deck 60 (ten per player are used), and Stalin's 16.</p>
+<h2>Table talk and trades</h2><p>The Chat button opens table talk for everyone at the table. You can offer anyone a trade there: so many cards of these colours for so many of those. Only the colours are binding. Whatever you promise about the cards themselves is just talk, and they change hands face down the moment the offer is accepted, even in the middle of a vote, so you find out afterwards whether you were cheated. No hand may ever hold more than fifteen cards, not even for a moment. Unanswered offers lapse at the end of the round. Computer players make and answer offers too, and the sly ones hand over their worst cards.</p>
 <h2>The computer players</h2><p>Each has a temperament: the zealot, the survivor, the schemer, the avenger or the opportunist. They remember who came after their men, gang up on whoever seems to be surviving best, and watch the votes: whoever defends a man probably owns him. So they sometimes vote against their own man when it would pass anyway. You find out who was which at the end.</p>
 <p style="color:#d8c9ad;font-size:13px">Playtest safeguard: if the NKVD does not meet in a round, one blue card is burned, so the game cannot stall forever.</p>
 <p><button class="go" data-x="close">Close</button></p>`;
@@ -1583,12 +1802,13 @@ function endScreen(){
  {const j=Object.values(S.men).filter(m=>m.jailed);S.stats.jailed=j.length;S.stats.jailedDead=j.filter(m=>!alive(m.id)).length;S.stats.pts=sc.map(x=>x.pts);S.stats.endMaus=S.maus.length;S.stats.endLub=S.lub.length;S.stats.endGulag=S.gulag.length;S.stats.endCanal=S.canal.filter(Boolean).length}
  $('#ov').classList.add('on');
  window.__done=true;
- {const t=JSON.stringify([S.round,S.stats,Object.keys(S.men).map(id=>{const m=S.men[id];return[id,JSON.stringify(where(id)),m.owner,m.rev,m.medal]})]);let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;document.body.dataset.final=(h>>>0).toString(36)}
+ {const t=JSON.stringify([S.round,S.stats,S.players.map(p=>p.hand.join('.')),Object.keys(S.men).map(id=>{const m=S.men[id];return[id,JSON.stringify(where(id)),m.owner,m.rev,m.medal]})]);let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;document.body.dataset.final=(h>>>0).toString(36)}
 }
 async function startGame(o){
  $('#ov').classList.remove('on');GEN++;PEND=null;SEL=null;hidePv();DECN=0;
  for(const k in TOK){TOK[k].remove();delete TOK[k]}
- newState(CHOSEN,o&&o.seed,o&&o.names,o&&o.humans);buildBoard();layout();render();onlineBar();
+ if(!NET)TT.reset();
+ newState(CHOSEN,o&&o.seed,o&&o.names,o&&o.humans);buildBoard();layout();render();onlineBar();renderChat();
  try{await game()}catch(e){if(e!==CANCEL){console.error(e);document.body.dataset.err=String(e&&e.stack||e)}}
 }
 function layout(){
