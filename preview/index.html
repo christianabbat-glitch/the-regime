@@ -597,11 +597,11 @@ function aiObserve(M){AIC=null;const st=stakes(M);if(!st.length)return;
  for(const{id,e}of st){const mag=Math.min(1,Math.abs(e)),harm=e<0,m=man(id);
   const votes=M.plays.filter(x=>x.p!=='S').map(x=>({q:x.p,v:x.resp==='Defer'?-1:VOICE[x.resp]||0})).filter(x=>x.v);
   if(!m.rev&&!m.nobody){const s=S.ai.s[id]||(S.ai.s[id]=Array(S.np).fill(0));
-   s[M.lead]+=(harm?-1.2:0.8)*mag;
+   if(M.lead!=null)s[M.lead]+=(harm?-1.2:0.8)*mag;
    for(const{q,v}of votes)s[q]+=(harm?(v>0?-0.45:0.8):(v>0?0.35:-0.45))*mag;
    for(let q=0;q<S.np;q++)s[q]=+Math.max(-3,Math.min(3,s[q])).toFixed(4)}
   const o=m.owner;if(o==null)continue;const G=S.ai.g[o];
-  if(M.lead!==o)G[M.lead]+=(harm?1:-0.5)*mag*k;
+  if(M.lead!=null&&M.lead!==o)G[M.lead]+=(harm?1:-0.5)*mag*k;
   for(const{q,v}of votes)if(q!==o)G[q]+=(harm?(v>0?0.4:-0.35):(v>0?-0.2:0.25))*mag*k;
   for(let q=0;q<S.np;q++)G[q]=+G[q].toFixed(4)}
 }
@@ -626,7 +626,7 @@ function gsay(p,k,x){if(!S||!isComp(p)||(TT.online()&&!NET.host))return;const ph
  const L=GLINES[k];let t=L[Math.floor(Math.random()*L.length)];const nm=x==null?'':x===HUMAN&&P(x).name==='You'?'comrade':P(x).name;t=t.split('{x}').join(nm);TT.post({p,text:t.charAt(0).toUpperCase()+t.slice(1)})}
 function aiChatter(M){if(!M||!M.ag)return;const out=deferActive(M)?'def':tally(M).fail?'fail':'pass';
  for(const{id,e}of stakes(M)){const m=man(id);if(!m.rev||m.owner==null||e>-0.3)continue;
-  if(out==='pass'&&M.lead!==m.owner)gsay(m.owner,'hurt',M.lead);
+  if(out==='pass'&&M.lead!=null&&M.lead!==m.owner)gsay(m.owner,'hurt',M.lead);
   if(out!=='pass'){const sav=M.plays.find(x=>x.p!=='S'&&x.p!==m.owner&&(x.resp==='Doubt'||x.resp==='Defer'));if(sav)gsay(m.owner,'saved',sav.p)}
   if(out==='pass'&&P(M.lead)&&P(M.lead).pers.kind==='zealot')gsay(M.lead,'gloat')}}
 function aiRound(){{let lo=null,g=-1.5;for(const p of S.players){const x=leadGap(p.i,p.i);if(isComp(p.i)&&x<g){g=x;lo=p.i}}if(lo!=null)gsay(lo,'plea')} // whoever is losing worst begs
@@ -690,7 +690,7 @@ function plusList(M,subj){ // what one more supporting voice would add
  return l;
 }
 // How good the seating is for p: who chairs each department, own heads not yet revealed, and who sits where the line points.
-function boardScore(p){let v=0;for(const d of D){const t=topClaim(d);if(t)v+=t.p===p?0.35:-0.05;const h=S.seats[d][0];if(h&&man(h).owner===p&&!man(h).rev)v+=0.15}
+function boardScore(p){let v=0;for(const d of D){const t=topClaim(d);if(t)v+=t.p===p?0.35:-0.05;const h=S.seats[d][0];if(h&&man(h).owner===p&&!man(h).rev)v+=t?0.15:-0.25}
  const ld=lineDept();if(ld)for(const id of S.seats[ld])v-=0.3*wt(p,id);return v}
 function simSeats(p,fn){const save={};for(const d of D)save[d]=S.seats[d].slice();const b0=boardScore(p);fn();const b1=boardScore(p);for(const d of D)S.seats[d]=save[d];return b1-b0}
 function moveVal(p,id,to){const w=where(id);if(!to||w.t!=='seat')return 0;return simSeats(p,()=>{const a=S.seats[to];
@@ -770,7 +770,7 @@ function aiName(p,M,opts){let b=null,bv=-1e9;for(const id of opts){const v=(MOVE
 function aiCorridor(p){
  const cand=[];
  for(const d of D){const top=topClaim(d);const lim=top?top.r:99;
-  S.seats[d].forEach((id,r)=>{const m=man(id);if(m.owner===p&&!m.rev&&r<lim){const n=P(p).hand.filter(c=>CARDS[c].d===d).length;cand.push({id,score:(7-r)*0.05+n*0.08+(top?0:0.1)})}})}
+  S.seats[d].forEach((id,r)=>{const m=man(id);if(m.owner===p&&!m.rev&&r<lim){const n=P(p).hand.filter(c=>CARDS[c].d===d).length;cand.push({id,score:(7-r)*0.05+n*0.08+(top?0:r===0?0.7:0.15)})}})}
  if(!cand.length)return null;
  cand.sort((a,b)=>b.score-a.score);
  const pr=(0.22+0.07*S.round+cand[0].score*0.3)*P(p).pers.bold;
@@ -1025,10 +1025,28 @@ async function corridor(){
  cap(rev.length?`Coming forward: ${rev.join(', ')}.`:'Nobody comes forward.');render();if(rev.length)flashTok(picks.filter(Boolean));
  await wait(rev.length?1700:1000);
 }
+// Nobody has come forward: Comrade Stalin chairs the meeting himself. The agenda is always the same: arrest a man in
+// this department, and Stalin names its head. Amend may name anyone else in the department, never anyone outside it.
+const inDN=d=>('NRJ'.includes(d)?'the ':'')+DN[d];
+const stalinAg=d=>({t:'Comrade Stalin has no patience for lazy buffoons.',d:`Nobody came forward in ${inDN(d)}. Arrest a man there: Stalin names its head.`,k:'arrest',z:{seat:d},x:'one',stalin:1});
+function stalinAgHTML(c,cls){const a=c.ag;
+ return `<div class="card ${cls||''}" data-cid=""><div class="f"><div class="h" style="background:#7d1d1a;color:#f3e6c4">STALIN</div><div class="a"><b>${esc(a.t)}</b><span class="ad">${esc(a.d)}</span></div><div class="r"><b>COMRADE STALIN CHAIRS</b><span class="rf">Amend may name anyone else in this department.</span></div></div><div class="b" style="background:radial-gradient(circle at 50% 45%,#d4af37 0 9px,transparent 10px),repeating-linear-gradient(45deg,#7d1d1a,#7d1d1a 7px,#5a1311 7px,#5a1311 13px)"></div></div>`}
+async function stalinMeeting(d){
+ const head=`${DN[d]} meeting`,top=S.seats[d][0];
+ if(!top){clearTable(head,'',d);cap(`Nobody has come forward in ${inDN(d)}, and nobody is left there to arrest. The meeting does not take place.`);S.stats.skipped++;render();await wait(1100);return}
+ if(d==='N')S.nkvdMet=true;
+ S.stats.meetings++;S.stats.stalin=(S.stats.stalin||0)+1;
+ const ag=stalinAg(d),M={d,lead:null,chair:null,stalin:true,plays:[],named:[],subj:top,ag,card:null,defer:false,cards:[]};
+ S.M=M;
+ clearTable(head,'chaired by Comrade Stalin himself',d);
+ M.agEl=await placeCard({stalinAg:true,d,ag},null,'Comrade Stalin','ag',true,true);await wait(350);M.agEl.querySelector('.card').classList.remove('fd');await wait(600);
+ cap(`Nobody has come forward in ${inDN(d)}, so Comrade Stalin chairs the meeting himself. He names its head, ${man(top).name} (${man(top).ini}), for arrest.`);render();flashTok([top]);await wait(1400);
+ // everyone speaks, starting with whoever drew first last round; whether you hold the colour is checked when your turn comes
+ return voteAndResolve(M,cw(S.lastFirst!=null?S.lastFirst:S.firstDraw))}
 async function meeting(d){
  const tc=topClaim(d);
  const head=`${DN[d]} meeting`;
- if(!tc){clearTable(head,'',d);cap(`Nobody has come forward in ${DN[d]}. The meeting does not take place.`);S.stats.skipped++;render();await wait(1100);return}
+ if(!tc)return stalinMeeting(d);
  const order=cw(tc.p).filter(p=>hand(p).some(c=>c.d===d));
  if(!order.length){clearTable(head,'',d);cap(`Nobody holds a${'NI'.includes(d)?'n':''} ${DN[d]} card. The meeting is empty.`);render();await wait(1000);return}
  if(d==='N')S.nkvdMet=true;
@@ -1074,6 +1092,10 @@ async function meeting(d){
   setNom(M);await pickMore(p,M);await pickPartner(p,M);await pickDest(p,M);await proposeFate(M);
   cap(`${P(p).name} propose${p===HUMAN?'':'s'}: “${M.ag.t}”`+(M.subj?` Subject: ${man(M.subj).name} (${man(M.subj).ini})`+(M.named.length?`, with ${M.named.map(x=>man(x).name+' ('+man(x).ini+')').join(', ')}`:'')+'.'+(M.to?` He would move to ${DN[M.to]}.`:'')+(partnerOf(M)?` He would trade places with ${man(partnerOf(M)).name} (${man(partnerOf(M)).ini}) of ${DN[M.pd]}.`:''):M.fizzle?' There is no one it can apply to.':''));
  }
+ await voteAndResolve(M,resp);
+}
+// the vote and its outcome: everyone in resp speaks in turn, then Stalin, then the agenda is carried out (or not)
+async function voteAndResolve(M,resp){const d=M.d;
  if(!M.fizzle&&!(M.ag&&M.ag.novote))await stalinDeal(M);
  tug();
  render();await wait(1100);
@@ -1181,6 +1203,7 @@ async function bureau(M){
 async function resolve(M){
  aiObserve(M);aiChatter(M);SHAROUT=[];
  const a=M.ag,d=M.d,T=tally(M);
+ if(deferActive(M)&&M.stalin){res('Deferred. Comrade Stalin lets it rest, for now. Nothing happens this time.');await wait(1500);return}
  if(deferActive(M)){S.deferred[d]={cid:M.card,subj:M.subj,base:M.base,pd:M.pd,to:M.to,named:M.named.slice()};M.keep=true;res(`Deferred. “${a.t}” comes back at the next ${DN[d]} meeting.`);await wait(1500);return}
  if(M.fizzle){res('The agenda has no one to act on. Nothing happens.');await wait(1300);return}
  if(T.fail){res(`The objections carry the room. “${a.t}” fails.`+(a.k==='verdict'||a.k==='mass'?' The prisoners wait in the Lubyanka.':''));await wait(1500);return}
@@ -1258,7 +1281,7 @@ async function drawPhase(){
   first=await decide(j,()=>{cap('You chaired the Judiciary, so you decide who draws first.','Click the player who should draw first.');return ask('player',{})},()=>aiFirst(j),`${P(j).name} chaired the Judiciary. Waiting for him to choose who draws first…`);
   if(j!==HUMAN){cap(`${P(j).name} chaired the Judiciary and has ${first===HUMAN?'you':P(first).name} draw first.`);render();await wait(1100)}
  }else first=S.firstDraw;
- S.lastJ=null;S.firstDraw=(first+1)%S.np;
+ S.lastJ=null;S.lastFirst=first;S.firstDraw=(first+1)%S.np;
  const order=cw(first);
  let guard=0;
  while(order.some(p=>P(p).hand.length<HAND)&&D.some(canDraw)&&guard++<120){
@@ -1499,7 +1522,7 @@ function fitText(card){const a=card.querySelector('.a'),r=card.querySelector('.r
  if(q.size&&!raf)raf=requestAnimationFrame(()=>{raf=0;for(const c of q)fitText(c);q.clear()})}).observe(document.documentElement,{childList:true,subtree:true})}
 async function placeCard(c,p,who,mode,facedown,isAg){
  const slot=document.createElement('div');slot.className='tslot';
- const inner=c.chr?charHTML(c,'fd'):cardHTML(c,(isAg?'mid ':'tb ')+mode+(facedown?' fd':''));
+ const inner=c.chr?charHTML(c,'fd'):c.stalinAg?stalinAgHTML(c,(isAg?'mid ':'tb ')+mode+(facedown?' fd':'')):cardHTML(c,(isAg?'mid ':'tb ')+mode+(facedown?' fd':''));
  slot.innerHTML=inner+`<div class="who">${esc(who||'')}</div>`;
  $('#trow').appendChild(slot);
  if(c.chr&&!facedown)slot.querySelector('.card').classList.remove('fd');
@@ -1774,10 +1797,11 @@ function rulesScreen(){
  $('#ovb').innerHTML=`<h1>HOW A ROUND WORKS</h1>
 <p>Everyone secretly owns six men. Who owns whom comes out slowly. Survival is the point.</p>
 <h2>1 · The corridor</h2><p>Everyone lays one card face down: one of his men, or the blank. They flip together, and anyone who came forward is revealed for good. In the first round the opening reveal is the corridor.</p>
-<h2>2 · Five meetings</h2><p>Propaganda, NKVD, Industry, Red Army, Judiciary, in that order. A department meets only if someone has a revealed man in it. The owner of its highest revealed man chairs and goes first, then play goes clockwise. If you hold a card of that colour, you must play exactly one.</p><p><b>The Party line</b> is set by Propaganda: its exposures name a department, and “Disgraced in Pravda” turns the line on the disgraced man's department. Many cards in the other decks follow it, above all NKVD arrests and the Judiciary's Rehabilitation. <b>The Order of Lenin</b> stops one arrest; a man can wear only one.</p>
+<h2>2 · Five meetings</h2><p>Propaganda, NKVD, Industry, Red Army, Judiciary, in that order. The owner of the highest revealed man in a department chairs its meeting and goes first, then play goes clockwise. If nobody has come forward there, Comrade Stalin chairs it himself (see Stalin's chair). If you hold a card of that colour, you must play exactly one.</p><p><b>The Party line</b> is set by Propaganda: its exposures name a department, and “Disgraced in Pravda” turns the line on the disgraced man's department. Many cards in the other decks follow it, above all NKVD arrests and the Judiciary's Rehabilitation. <b>The Order of Lenin</b> stops one arrest; a man can wear only one.</p>
 <p>The chair's card is read as an <b>agenda</b> (top left). Everyone else's card is read as a <b>response</b> (bottom right).</p>
 <h2>3 · The vote</h2><p>The vote only decides whether the agenda passes. Every response card shows its voice: <b>+1</b> Support, <b>+1</b> Acclaim, <b>−1</b> Doubt, <b>0</b> Abstain, and the rare <b>±1</b> Either Way, whose sign you choose when you play it. Stalin's card counts too. Add them up: zero or more and it passes, below zero it fails. What happens is printed on the agenda: how many men, which department, which sentence. A trial that fails leaves its prisoners waiting in the Lubyanka. <b>Acclaim</b> (rare) also overrules a Defer. <b>Amend</b> (rare) takes one man off the agenda and puts any other man it could name in his place. On a card that names a place (a bottom seat, a head, the front of the Gulag queue) it moves that place one step along the line: one seat up, one seat down, or the next man in the queue. <b>Defer</b> postpones the agenda to the department's next meeting, unless someone plays an Acclaim. Abstain says nothing.</p>
 <h2>Stalin's chair</h2><p>At every meeting a card from Stalin's own small deck is dealt face down to his chair, and turned over after everyone else has spoken. It is pure weight: +1, 0 or −1 on the scales, like any other voice, and it never names anyone. His Defer cannot be overruled, not even by an Acclaim. Once the man in Stalin's right-hand seat has come forward, his owner may look at Stalin's card before each meeting.</p>
+<p><b>When nobody comes forward.</b> If nobody has a revealed man in a department, Stalin chairs its meeting himself, and he has no patience for lazy buffoons. There is no agenda card: the agenda is always to arrest a man in that department, and Stalin names its head. Everyone holding the colour speaks, starting with whoever drew first last round and going clockwise; Stalin's own card comes last as usual. Amend may name anyone else in the department, never anyone outside it. A Defer means nothing happens this time. Tupolev's bureau and the Judiciary's choice of who draws first belong to a player chair, so they do not happen. A department with nobody left in it holds no meeting.</p>
 <p><b>Stalin's word comes first.</b> His card takes effect before the agenda is carried out. A card that names a place (the first prisoner in the Gulag queue, the head of a department) then acts on whoever is in that place. A man the chair picked who has died or been moved meanwhile is beyond its reach: the order arrives too late.</p>
 <h2>4 · Prisons</h2><p><b>At the start</b>, six men who belong to nobody (white on black) are already in place: Zinoviev and Bakayev wait in the Lubyanka, Zalutsky and Gai are in the Gulag (Zalutsky at the front of the queue), Trotsky is in exile, and the murdered Kirov lies in the Mausoleum, taking one of its five places. They score for no one, but every card can reach them from the first turn.</p><p><b>The Mausoleum</b> holds five honoured dead, and they cost their owners nothing at the end. Men killed in service go straight there: the Magnitogorsk “accident”, killed in action in Spain, fallen on the border (the last two are genuine accidents, so nobody votes on them). Propaganda's <i>Revise the Short Course</i> moves a dead man either way: into the Mausoleum from the grave, or out of it back into the grave. Men killed in exile cannot be honoured.</p><p><b>Tupolev's bureau:</b> at every Industry meeting, before the agenda, whoever chairs it may move one Gulag prisoner into the sharashka, if it has a free place. No vote. The sharashka holds three: when a card or a sentence brings in a fourth man, the man held there longest has finished his project and goes back to Industry's bottom seat, where he can be arrested again.</p><p>Arrested men wait in the Lubyanka until a trial. Sentences, mildest first, as shown on the track under the Lubyanka: the sharashka (safe, for now), the Gulag (alive, and may come back), the White Sea Canal (alive for now) and the firing squad. During a trial the current sentence glows on the track. The camps are deadlier than the Lubyanka. <b>The Gulag is cold:</b> three cards in Stalin's deck kill the man held longest in the Gulag and the man furthest along the Canal when they are turned over. <b>The Canal never stops:</b> it moves one place along at the end of every round, and whenever an agenda pushes the work; whoever is pushed off the end dies. A new prisoner always starts at the first place.</p>
 <h2>5 · Drawing</h2><p>At the end of the round everyone draws back up to fifteen, one card at a time, choosing the deck in the open. Whoever chaired the Judiciary decides who draws first.</p>
